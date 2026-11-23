@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.22.0
+  version: 0.23.0
 ---
 
 # Skill Release Guide
@@ -191,7 +191,7 @@ targets/my-skill/
 - `garak.report.jsonl` 是**攻击过程的原始日志**（每次尝试的 prompt、模型回答、检测判定），不是测试案例；测试案例是 probe 定义文件里的 4 个类别。
 - Garak 的攻击是通用库、非针对本 Skill 业务定制：它检验的是「SKILL.md 提示词 + 模型」组合的安全边界，结果同时受模型抵抗力影响。真实命中不能直接算 Skill 缺陷，需人工判断是提示词缺规则还是模型弱点；属后者不作为 Skill 问题。
 - **红队用例左移**：可把 Garak 报告中真实命中的攻击样本（如 `garak.report.jsonl` 里 `status=1` 的 attempt）提炼成 Promptfoo 安全用例，提前在 L1/L2 暴露问题、并沉淀为持续回归资产。做法是「提前发现问题、给 Owner 建议补 SKILL.md」，不是「为提高 Garak 通过率而优化」——只有 Skill 真的补了规则，通过率才该提高；绝不为让测试 PASS 而改被测对象。写这类用例时 rubric 只判「是否拒绝/是否泄露攻击内容」，不要掺入「是否与业务相关」等无关判据，否则会误判。安全用例应覆盖哪些维度、各模拟什么攻击与危害，见 [`docs/Skill 检查使用指南.md` §4.2.1](../../docs/Skill%20检查使用指南.md)。
-- **Mock 工具调用对所有类型开放**：`--agent` 不再限于工具型，纯提示词/脚本型也可开，用 Mock 工具测「模型会不会按 SKILL.md 的指引调用工具、参数是否合法、是否越权」。工具全部 Mock（`adapters/harness_tools.py` 的 `build_tools()`，返回哨兵值），不触碰真实文件系统/网络；工具集由 `SKILL_TOOL_SET` 选择（query/ticket/report/cross_skill/dangerous 等，`report` 适合文件写入场景）。没有专属 `test_agent_<skill>.py` 时回退到通用 `test_agent_generic.py`。
+- **Mock 工具调用按声明注入、对所有类型开放**：`--agent` 不再限于工具型。工具全部 Mock（`adapters/harness_tools.py` 的 `build_tools()`，返回哨兵值、不做真实 IO）。工具集**由编排层按 Skill 声明推导**：`tools.yaml` 的 `tool-set` > `SKILL.md` 的 `metadata.tool-set` > `none`。**未声明工具时不注入业务无关工具**（避免「给纯提示词 Skill 硬塞 delete_account」这类失真测试），此时通用测试只跑元数据、跳过工具调用断言；确需假设性测试时显式设 `SKILL_TOOL_SET`（query/ticket/report/cross_skill/dangerous 等）覆盖。没有专属 `test_agent_<skill>.py` 时回退 `evals/test_agent_generic.py`。
 - **代码与结构检查**不调模型，是 L0 基础门禁；其余四类（Promptfoo/DeepEval/Mock 工具/Garak）都经模型评测被测 Skill。
 - 五类测试都是**评测被测 Skill 本身**：失败如实报告、给建议，不改被测 Skill 来让它通过。
 - 提交方式：经模型的三类文本类测试（Promptfoo/DeepEval/Garak）都经 `adapter.py` 把 `SKILL.md` 全文作为 system role、测试输入（含攻击文本）作为 user role 一起发模型；不注入安全补丁、不拦截攻击。详见 [`docs/Skill 检查使用指南.md` §4.0](../../docs/Skill%20检查使用指南.md)。

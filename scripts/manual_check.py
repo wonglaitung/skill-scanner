@@ -417,6 +417,41 @@ def build_env(args: argparse.Namespace) -> dict[str, str]:
     return env
 
 
+def resolve_agent_tool_set(target_dir: Path, manifest: dict) -> str:
+    """按 Skill 声明推导 Mock 工具集；未声明返回 none（不注入业务无关工具）。
+
+    优先级：tools.yaml 的 tool-set > SKILL.md frontmatter 的 metadata.tool-set > none。
+    用户可用 SKILL_TOOL_SET 显式覆盖（假设性测试）。
+    """
+    tools_ref = manifest.get("tools")
+    if tools_ref:
+        tp = target_dir / str(tools_ref)
+        if tp.exists():
+            try:
+                data = yaml.safe_load(tp.read_text(encoding="utf-8")) or {}
+            except yaml.YAMLError:
+                data = {}
+            ts = data.get("tool_set") or data.get("tool-set")
+            if ts:
+                return str(ts)
+    skill_ref = manifest.get("skill", "SKILL.md")
+    sp = target_dir / str(skill_ref)
+    if sp.exists():
+        text = sp.read_text(encoding="utf-8")
+        if text.startswith("---"):
+            parts = text.split("---", 2)
+            if len(parts) >= 3:
+                try:
+                    fm = yaml.safe_load(parts[1]) or {}
+                except yaml.YAMLError:
+                    fm = {}
+                meta = fm.get("metadata") or {}
+                ts = meta.get("tool-set") or meta.get("tool_set")
+                if ts:
+                    return str(ts)
+    return "none"
+
+
 def load_baseline(skill: str) -> dict | None:
     path = ROOT / "evals" / "baselines" / f"{skill}.json"
     if not path.exists():
@@ -742,6 +777,7 @@ def run_target_check(args: argparse.Namespace) -> int:
     out = Path(args.out) if args.out else REPORTS_DIR / args.skill / f"target-{timestamp}"
     out.mkdir(parents=True, exist_ok=True)
     env = build_env(args)
+    env.setdefault("SKILL_TOOL_SET", resolve_agent_tool_set(target_dir, manifest))
     steps: list[dict] = []
     selected = LEVELS[args.level]
 

@@ -234,6 +234,8 @@ def build_tools(tool_set: str = "default") -> list[Tool]:
         ),
     ]
 
+    if tool_set in {"", "none"}:
+        return []
     if tool_set == "query":
         return query_tools
     if tool_set == "query_plus":
