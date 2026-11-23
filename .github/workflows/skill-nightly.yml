@@ -1,8 +1,9 @@
+# 需要自托管 runner（runs-on: self-hosted）且能访问本地模型网关；GitHub 托管 runner
+# 不满足这些条件。未配置自托管 runner 前不要启用 schedule，否则会一直排队/失败；
+# 这里改为仅手动触发（workflow_dispatch）。
 name: skill-nightly
 
 on:
-  schedule:
-    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:

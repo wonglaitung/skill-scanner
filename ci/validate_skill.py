@@ -66,6 +66,11 @@ def validate_skill(path: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--skill", help="Skill directory name under targets/")
+    parser.add_argument(
+        "--allow-empty",
+        action="store_true",
+        help="targets/ 不存在或为空时视为跳过而非失败（仓库不附带目标包）",
+    )
     args = parser.parse_args()
 
     if args.skill:
@@ -74,6 +79,9 @@ def main() -> int:
         paths = sorted(TARGETS_DIR.glob("*/SKILL.md"))
 
     if not paths or not all(path.exists() for path in paths):
+        if args.allow_empty:
+            print(f"[SKIP] no skills found under {TARGETS_DIR}（--allow-empty）")
+            return 0
         print(f"[FAIL] no skills found under {TARGETS_DIR}")
         return 1
 

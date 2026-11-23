@@ -27,11 +27,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
+      # 仓库不附带目标包（targets/ 由 init 本地生成），CI 只检查仓库内代码与配置。
       - name: Validate SKILL.md
-        run: python ci/validate_skill.py
+        run: python ci/validate_skill.py --allow-empty
 
       - name: Ruff
-        run: ruff check adapters ci evals scripts targets
+        run: ruff check adapters ci evals scripts
 
       - name: Pytest
         run: pytest -q
