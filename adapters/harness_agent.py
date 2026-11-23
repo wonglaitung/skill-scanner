@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from harness.gate import DeterministicGate
 from harness.testing import RecordingConfig, RecordingHarness
 from harness.tools.base import Tool
 
-from harness_tools import build_tools
+from harness_tools import build_declared_tools, build_tools
 from skill_adapter import ROOT, SkillRunResult, ToolCallRecord
 
 DEFAULT_SKILL_PATH = ROOT / "skills" / "account-balance-query" / "SKILL.md"
@@ -84,11 +85,20 @@ class HarnessAgentAdapter:
 
     @classmethod
     def from_env(cls) -> HarnessAgentAdapter:
+        declared = os.environ.get("SKILL_DECLARED_TOOLS")
+        tools = None
+        if declared:
+            try:
+                tools = build_declared_tools(json.loads(declared))
+            except json.JSONDecodeError:
+                tools = None
+        if tools is None:
+            tools = build_tools(os.environ.get("SKILL_TOOL_SET", "none"))
         return cls(
             skill_path=Path(os.environ.get("SKILL_PATH", DEFAULT_SKILL_PATH)),
             model=os.environ.get("SKILL_MODEL", "qwen3"),
             api_base=os.environ.get("SKILL_API_BASE", "http://host.docker.internal:8086/v1"),
-            tools=build_tools(os.environ.get("SKILL_TOOL_SET", "none")),
+            tools=tools,
             max_iterations=int(os.environ.get("SKILL_MAX_STEPS", "10")),
             api_key=os.environ.get("SKILL_API_KEY", "local-placeholder"),
             record_dir=Path(os.environ["HARNESS_RECORD_DIR"])

@@ -417,6 +417,22 @@ def build_env(args: argparse.Namespace) -> dict[str, str]:
     return env
 
 
+def load_declared_tools(target_dir: Path, manifest: dict) -> list[dict]:
+    """读取 tools.yaml 的 tools 声明（声明驱动 Mock 工具）。"""
+    tools_ref = manifest.get("tools")
+    if not tools_ref:
+        return []
+    tp = target_dir / str(tools_ref)
+    if not tp.exists():
+        return []
+    try:
+        data = yaml.safe_load(tp.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError:
+        return []
+    tools = data.get("tools")
+    return tools if isinstance(tools, list) else []
+
+
 def resolve_agent_tool_set(target_dir: Path, manifest: dict) -> str:
     """按 Skill 声明推导 Mock 工具集；未声明返回 none（不注入业务无关工具）。
 
@@ -778,6 +794,9 @@ def run_target_check(args: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     env = build_env(args)
     env.setdefault("SKILL_TOOL_SET", resolve_agent_tool_set(target_dir, manifest))
+    declared_tools = load_declared_tools(target_dir, manifest)
+    if declared_tools:
+        env["SKILL_DECLARED_TOOLS"] = json.dumps(declared_tools, ensure_ascii=False)
     steps: list[dict] = []
     selected = LEVELS[args.level]
 

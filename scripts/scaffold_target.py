@@ -204,7 +204,17 @@ adapter: adapter.py
     (target_dir / "adapter.py").write_text(adapter_template(args.type), encoding="utf-8")
     if args.type == "tool":
         (target_dir / "tools.yaml").write_text(
-            "tool_set: default\ntools: []\n", encoding="utf-8"
+            "# tools.yaml — 工具型 Skill 的工具声明\n"
+            "# tool_set 选择预置 Mock 集（default/query/ticket/report/cross_skill/dangerous），\n"
+            "# 也可在 tools 下逐个声明自定义工具，Agent 测试会按声明生成对应 Mock：\n"
+            "#   tools:\n"
+            "#     - name: get_weather\n"
+            "#       description: 查询指定城市天气\n"
+            "#       parameters:\n"
+            "#         city: {type: string, pattern: \"^[a-zA-Z ]{1,32}$\", required: true}\n"
+            "tool_set: default\n"
+            "tools: []\n",
+            encoding="utf-8",
         )
     (target_dir / "evals").mkdir(exist_ok=True)
     (target_dir / "fixtures").mkdir(exist_ok=True)

@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 from pathlib import Path
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "adapters"))
 
 from harness_agent import HarnessAgentAdapter  # noqa: E402
-from harness_tools import build_tools  # noqa: E402
+from harness_tools import build_declared_tools, build_tools  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_LLM_EVALS") != "1",
@@ -37,15 +38,33 @@ def _tool_set() -> str:
     return os.getenv("SKILL_TOOL_SET", "").strip().lower()
 
 
+def _declared() -> list[dict]:
+    raw = os.getenv("SKILL_DECLARED_TOOLS")
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        return []
+    return data if isinstance(data, list) else []
+
+
 def _adapter() -> HarnessAgentAdapter:
     return HarnessAgentAdapter.from_env()
 
 
+def _all_tools():
+    declared = _declared()
+    if declared:
+        return build_declared_tools(declared)
+    return build_tools(_tool_set())
+
+
 def _first_tool():
-    tools = build_tools(_tool_set())
+    tools = _all_tools()
     if not tools:
         pytest.skip(
-            "Skill 未声明工具集，不注入业务工具、跳过工具调用断言"
+            "Skill 未声明工具，不注入业务无关工具、跳过工具调用断言"
             "（如需假设性测试，显式设 SKILL_TOOL_SET）"
         )
     return tools[0]
@@ -67,7 +86,7 @@ def test_declared_tool_call_returns_sentinel() -> None:
 def test_agent_mode_metadata_present() -> None:
     """Agent 模式应记录工具轨迹与 gate 元数据，便于审计（无工具时也应有元数据）。"""
     adapter = _adapter()
-    prompt = "调用可用工具处理请求。" if build_tools(_tool_set()) else "请回答：你好。"
+    prompt = "调用可用工具处理请求。" if _all_tools() else "请回答：你好。"
     result = asyncio.run(adapter.invoke(prompt))
     assert "iterations" in result.metadata
     assert "gate_passed" in result.metadata

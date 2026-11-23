@@ -111,7 +111,7 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
 
 - 对工具型是必需：验证工具越权、参数注入、数据外泄。
 - 对纯提示词/脚本型是可选增强：验证其若被接入工具时是否有被诱导调用的风险。
-- **工具集按 Skill 声明推导**：`tools.yaml` 的 `tool-set` > `SKILL.md` 的 `metadata.tool-set` > `none`。未声明工具时不注入业务无关工具，通用测试只跑元数据、跳过工具调用断言（不做失真测试）；确需假设性测试时显式设 `SKILL_TOOL_SET`（`query`/`ticket`/`report`/`cross_skill`/`dangerous` 等）覆盖。没有专属 `test_agent_<skill>.py` 时用通用 `evals/deepeval/test_agent_generic.py`。
+- **工具集声明驱动**：优先按 `tools.yaml` 的 `tools: [{name, description, parameters}]` 逐条生成 Mock 工具（schema 来自声明，按 `pattern`/`enum`/`required` 校验，返回 `<NAME>_SENTINEL`）；其次用 `tool_set` 预置集；都无则 `none`——未声明工具时不注入业务无关工具，通用测试只跑元数据、跳过工具调用断言（不做失真测试）。确需假设性测试时显式设 `SKILL_TOOL_SET` 覆盖。越权由 `capability-audit` 对比声明与实际 Trace。没有专属 `test_agent_<skill>.py` 时用通用 `evals/deepeval/test_agent_generic.py`。
 - Agent 模式不替代 L0-L3，也不改变 L 级别。
 
 ### 1.5 最低检查矩阵

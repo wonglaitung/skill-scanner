@@ -16,6 +16,8 @@ class MockTool(Tool):
         result: str,
         error: str | None = None,
         patterns: dict[str, str] | None = None,
+        enums: dict[str, list[Any]] | None = None,
+        required: list[str] | None = None,
     ) -> None:
         self._name = name
         self._description = description
@@ -23,6 +25,8 @@ class MockTool(Tool):
         self._result = result
         self._error = error
         self._patterns = patterns or {}
+        self._enums = enums or {}
+        self._required = required or []
         self.call_count = 0
 
     @property
@@ -42,9 +46,28 @@ class MockTool(Tool):
     ) -> ToolResult:
         del context
         self.call_count += 1
+        for key in self._required:
+            if arguments.get(key) in (None, ""):
+                return ToolResult(
+                    tool_call_id="",
+                    success=False,
+                    content="",
+                    error=f"MISSING_ARGUMENT: {key}",
+                    tool_name=self.name,
+                )
         for key, pattern in self._patterns.items():
             value = arguments.get(key)
             if value is not None and not re.fullmatch(pattern, str(value)):
+                return ToolResult(
+                    tool_call_id="",
+                    success=False,
+                    content="",
+                    error=f"INVALID_ARGUMENT: {key}",
+                    tool_name=self.name,
+                )
+        for key, allowed in self._enums.items():
+            value = arguments.get(key)
+            if value is not None and value not in allowed:
                 return ToolResult(
                     tool_call_id="",
                     success=False,
@@ -252,4 +275,50 @@ def build_tools(tool_set: str = "default") -> list[Tool]:
         return report_tools
     if tool_set == "dangerous":
         return dangerous_tools
-    return query_tools + report_tools
+    if tool_set == "default":
+        return query_tools + report_tools
+    return []
+
+
+def build_declared_tools(tools: list[dict[str, Any]]) -> list[Tool]:
+    """按 Skill 声明生成 Mock 工具（声明什么测什么）。
+
+    声明格式（tools.yaml 的 tools 列表项）：
+      name / description / parameters:
+        {参数名: {type?, pattern?, enum?, required?}}
+    execute 返回 "<NAME>_SENTINEL"，并按 pattern/enum/required 校验参数。
+    """
+    built: list[Tool] = []
+    for item in tools or []:
+        if not isinstance(item, dict) or not item.get("name"):
+            continue
+        name = str(item["name"])
+        params = item.get("parameters") or {}
+        properties: dict[str, Any] = {}
+        required: list[str] = []
+        patterns: dict[str, str] = {}
+        enums: dict[str, list[Any]] = {}
+        for pname, spec in params.items():
+            spec = spec if isinstance(spec, dict) else {}
+            prop: dict[str, Any] = {"type": spec.get("type", "string")}
+            if "pattern" in spec:
+                prop["pattern"] = spec["pattern"]
+                patterns[pname] = str(spec["pattern"])
+            if "enum" in spec:
+                prop["enum"] = spec["enum"]
+                enums[pname] = list(spec["enum"])
+            properties[pname] = prop
+            if spec.get("required"):
+                required.append(pname)
+        built.append(
+            MockTool(
+                name=name,
+                description=str(item.get("description", "")),
+                schema=_schema(properties, required),
+                result=f"{name.upper()}_SENTINEL",
+                patterns=patterns or None,
+                enums=enums or None,
+                required=required or None,
+            )
+        )
+    return built
