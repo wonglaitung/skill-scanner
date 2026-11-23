@@ -97,6 +97,8 @@ class HarnessAgentAdapter:
         )
 
     async def invoke(self, user_input: str) -> SkillRunResult:
+        # 每次调用独立记录工具轨迹，避免复用同一 adapter 时跨请求累积。
+        self.trace.calls = []
         try:
             if self.recorder is not None:
                 result = await self.recorder.run(user_input)
