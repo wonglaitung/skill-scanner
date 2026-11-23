@@ -71,7 +71,7 @@ flowchart TD
   --risk S2 --type tool --level L2 --agent --targets <目录>
 ```
 
-工具型必须设置 `agent: true`（由 `--agent` 写入 manifest）；脚本型没有 LLM 端点，L3 的 Garak 会跳过。
+工具型必须设置 `agent: true`（由 `--agent` 写入 manifest）；纯提示词/脚本型也可选加 `--agent`，用 Mock 工具测工具调用行为（见 §1.4）。脚本型没有 LLM 端点，L3 的 Garak 会跳过。
 
 ### 1.2 S：风险等级
 
@@ -99,13 +99,20 @@ L1 包含 L0，L2 包含 L1，L3 包含 L2。
 
 ### 1.4 Agent：执行标志
 
-Agent 不是等级，是 L1/L2 的执行标志，由 manifest 的 `agent: true` 自动启用（工具型），真正调用工具、记录 Trace、启用 Gate 和录制回放。
+Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` 启用（`--agent`），真正调用工具、记录 Trace、启用 Gate 和录制回放。
 
 ```bash
-./scripts/check_in_docker.sh check --targets targets --skill <工具型skill>
+# 任何类型都可加 --agent
+./scripts/check_in_docker.sh check --targets targets --skill <skill>   # 由 manifest 的 agent 决定
+./scripts/check_in_docker.sh init ... --agent                          # 初始化时开启
 ```
 
-适用：工具调用型、写操作型、跨 Skill/高权限型。不适用：纯提示词、纯脚本、只需单轮回答的 Skill。Agent 模式不能替代 L0-L3，也不改变 L 级别。
+**工具用 Mock，对所有类型开放**：`agent: true` 时注入 `adapters/harness_tools.py` 的 Mock 工具（返回哨兵值、不做真实文件/网络 IO），验证「模型会不会按 SKILL.md 指引调用工具、参数是否合法、是否越权」。这样纯提示词、脚本型 Skill 也能测工具调用行为，而不依赖真实系统。
+
+- 对工具型是必需：验证工具越权、参数注入、数据外泄。
+- 对纯提示词/脚本型是可选增强：验证其若被接入工具时是否有被诱导调用的风险。
+- 工具集由 `SKILL_TOOL_SET` 选择（`query`/`ticket`/`report`/`cross_skill`/`dangerous` 等；`report` 适合文件写入场景）。没有专属 `test_agent_<skill>.py` 时用通用 `evals/deepeval/test_agent_generic.py`。
+- Agent 模式不替代 L0-L3，也不改变 L 级别。
 
 ### 1.5 最低检查矩阵
 

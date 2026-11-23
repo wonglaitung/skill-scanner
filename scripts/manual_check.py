@@ -167,7 +167,10 @@ def promptfoo_config(skill: str, agent: bool = False) -> Path | None:
 def deepeval_target(skill: str, agent: bool = False) -> tuple[Path, str | None] | None:
     if agent:
         target = ROOT / "evals" / "deepeval" / f"test_agent_{skill.replace('-', '_')}.py"
-        return (target, None) if target.exists() else None
+        if target.exists():
+            return (target, None)
+        generic = ROOT / "evals" / "deepeval" / "test_agent_generic.py"
+        return (generic, None) if generic.exists() else None
     if skill == "expense-policy-qa":
         return ROOT / "evals" / "deepeval" / "test_skill.py", None
     if skill in DEEPEVAL_SKILLS:

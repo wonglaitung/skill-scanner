@@ -121,7 +121,7 @@ AGENTS.md
 5. 脚本型 Skill `md-to-word` 已补齐 Promptfoo 5/5、契约测试 4/4、Semgrep 0 findings；SCA/密钥/ShellCheck 待工具安装。
 6. CI 骨架保留但不启用；人工模式技术底座完整（路线图 7.1）后再提 CI。
 7. Phase A 已落地：Docker 沙箱、供应链扫描、SHA256 完整性锁、Ed25519 签名工具、逃逸检查、模型端点沙箱、网络白名单；剩余私钥托管/轮换、模型网关隔离。
-8. Agent 模式复用 `wonglaitung/harness`：Agent 阶段 4 完成；已覆盖 `account-balance-query`、`service-ticket-update`、`cross-skill-router` 三类工具 Skill。
+8. Agent 模式复用 `wonglaitung/harness`：Agent 阶段 4 完成。工具调用一律用 Mock 工具（`adapters/harness_tools.py`，返回哨兵值、不做真实 IO），对**所有类型**开放（`agent: true` 不限工具型）；工具型必需，纯提示词/脚本型可选，用于测工具调用/参数校验/越权。无专属 `test_agent_<skill>.py` 时用通用 `evals/deepeval/test_agent_generic.py`。
 9. 检查与被测执行全链路 Docker 化：统一镜像 `skill-checker:local`，唯一入口 `scripts/check_in_docker.sh`，网关通过 `SKILL_API_BASE`/`SKILL_API_KEY` 配置。
 
 ## 命令（Docker 入口）

@@ -119,7 +119,7 @@ def target_preflight(args: argparse.Namespace) -> int:
     if str(manifest["type"]) == "tool" and not manifest["agent"]:
         add("FAIL", "agent", "tool target must set agent: true")
     if str(manifest["type"]) != "tool" and manifest["agent"]:
-        add("WARN", "agent", "non-tool target does not need agent")
+        add("OK", "agent", "Mock 工具调用测试已对非工具型 Skill 开放")
 
     proc = subprocess.run(  # nosemgrep
         [  # nosemgrep
@@ -323,7 +323,7 @@ def main() -> int:
     if kind == "tool" and not args.agent:
         add("FAIL", "agent", "工具型 Skill 必须加 --agent")
     elif kind != "tool" and args.agent:
-        add("WARN", "agent", "非工具型 Skill 不需要 --agent")
+        add("OK", "agent", "Mock 工具调用测试（非工具型 Skill 也支持）")
     else:
         add("OK", "agent", "enabled" if args.agent else "not required")
 

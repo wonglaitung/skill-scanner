@@ -55,6 +55,8 @@ RUN python -m venv /opt/venvs/deepeval \
   && /opt/venvs/garak/bin/pip install --no-cache-dir "garak==${GARAK_VERSION}" \
  && /opt/venvs/harness/bin/pip install --no-cache-dir \
       -r /opt/checks/req/requirements-harness.txt \
+      "httpx==0.28.1" \
+      "pytest==9.2.0" \
  && pip install --no-cache-dir \
       -r /opt/checks/req/requirements-dev.txt \
       -r /opt/checks/req/script.txt \
