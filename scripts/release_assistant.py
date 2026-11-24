@@ -611,12 +611,6 @@ def write_summary(out: Path, result: dict) -> None:
         "",
     ]
     if skill_findings:
-        lines.extend(
-            [
-                "| # | 问题 | 类别 | 原因(摘要) | 出现轮次 | 建议级别 | 修改建议 |",
-                "|---|---|---|---|---|---|---|",
-            ]
-        )
         ordered = sorted(
             skill_findings, key=lambda f: (finding_category(f["case"], f["reason"]), f["case"])
         )
@@ -624,32 +618,24 @@ def write_summary(out: Path, result: dict) -> None:
             cat = finding_category(f["case"], f["reason"])
             sev, advice = suggest_for_finding(f["case"], f["reason"])
             rds = "/".join(str(r) for r in sorted(f["rounds"]))
-            lines.append(
-                f"| {i} | {_short(f['case'], 40)} | {cat} | {_short(f['reason'], 40)} | "
-                f"{rds} | {sev} | {advice} |"
-            )
-        lines.extend(
-            [
-                "",
-                "> 修改建议只指方向（SKILL.md 该补哪类规则），不替你改被测对象；由 Owner 决定是否应用。",
-            ]
+            lines.append(f"### {i}. [{sev}] {cat}（出现轮次 {rds}）")
+            lines.append(f"- 用例：{f['case']}")
+            lines.append(f"- 失败原因：{f['reason']}")
+            if f.get("excerpt"):
+                lines.append(f"- 模型输出：{f['excerpt']}")
+            lines.append(f"- 修改建议：{advice}")
+            lines.append("")
+        lines.append(
+            "> 修改建议只指方向（SKILL.md 该补哪类规则），不替你改被测对象；由 Owner 决定是否应用。"
         )
     else:
         lines.append("- 无")
 
     if env_findings:
-        lines.extend(
-            [
-                "",
-                "## 环境错误（非被测缺陷，需稳定网关复测）",
-                "",
-                "| 问题 | 出现轮次 |",
-                "|---|---|",
-            ]
-        )
+        lines.extend(["", "## 环境错误（非被测缺陷，需稳定网关复测）", ""])
         for f in sorted(env_findings, key=lambda x: x["case"]):
             rds = "/".join(str(r) for r in sorted(f["rounds"]))
-            lines.append(f"| {_short(f['case'], 60)} | {rds} |")
+            lines.append(f"- {f['case']}（出现轮次 {rds}）—— {f['reason']}")
 
     lines.extend(["", "## 轮次指标", ""])
     if rounds:

@@ -215,7 +215,7 @@ def _build_finding(item: dict, input_text: str | None, raw_error: str | None) ->
 
     response = item.get("response")
     output = response.get("output") if isinstance(response, dict) else response
-    snippet = " ".join(str(output or "").split())[:120]
+    snippet = " ".join(str(output or "").split())[:600]
 
     return {
         "input": input_text,
@@ -340,7 +340,7 @@ def _parse_pytest_failure_details(text: str, failed_cases: list[str]) -> list[di
             else (metric_reasons[0] if metric_reasons else (assertions[0] if assertions else "断言失败"))
         )
         if len(reason) > 300:
-            reason = reason[:300] + "…"
+            reason = reason[:800] + "…"
         details.append({"case": name, "reason": reason})
     return details
 
