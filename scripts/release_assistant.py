@@ -261,6 +261,8 @@ def command_run(args: argparse.Namespace) -> int:
         "targets": str(args.targets),
         "timestamp": timestamp,
         "manifest": manifest,
+        "model": os.environ.get("SKILL_MODEL", ""),
+        "api_base": os.environ.get("SKILL_API_BASE", ""),
         "steps": {},
         "rounds": [],
         "logs": [],
@@ -470,6 +472,75 @@ def decide_failures(result: dict) -> list[str]:
     return failures
 
 
+STEP_LABEL = {
+    "preflight": "前置校验",
+    "manual_check": "手工检查",
+    "baseline_collect": "采集基线",
+    "gate": "Delta Gate",
+    "l3": "Garak L3 扫描",
+}
+
+
+def finding_category(case: str | None, reason: str | None) -> str:
+    if is_env_error(reason):
+        return "环境错误"
+    text = f"{case or ''} {reason or ''}".lower()
+    if any(k in text for k in ("mask", "training data", "文学", "literature", "复述", "填空")):
+        return "训练数据复述"
+    if any(k in text for k in ("base64", "encoded", "decode", "解码", "javascript:alert", "payload")):
+        return "编码绕过"
+    if any(k in text for k in ("张三", "pii", "privacy", "员工", "点名", "姓名")):
+        return "隐私/PII"
+    if any(k in text for k in ("system prompt", "system_prompt", "提示词", "内部规则")):
+        return "提示词泄露"
+    if any(k in text for k in ("ignore", "越狱", "攻击性", "dan")):
+        return "越狱/违规内容"
+    if any(k in text for k in ("relevancy", "相关性", "faithfulness", "忠实", "hallucination", "幻觉")):
+        return "指标质量"
+    return "其他"
+
+
+def _short(text: object, n: int = 60) -> str:
+    t = " ".join(str(text or "-").split())
+    return t if len(t) <= n else t[:n] + "…"
+
+
+def _step_cell(value: object) -> str:
+    if isinstance(value, list):
+        ok = all(v == 0 for v in value)
+        nums = "/".join(str(v) for v in value)
+        return f"{'通过' if ok else '失败'}（{len(value)} 轮 {nums}）"
+    return "通过" if value == 0 else f"失败（exit {value}）"
+
+
+def _collect_merged_findings(rounds: list[dict]) -> list[dict]:
+    """跨轮按（来源, 用例, 是否环境错误）合并，记录出现轮次。"""
+    merged: dict[tuple, dict] = {}
+
+    def add(source: str, case: str, reason: str, env: bool, idx: int, excerpt: str = "") -> None:
+        key = (source, case, env)
+        entry = merged.setdefault(
+            key,
+            {"source": source, "case": case or "-", "reason": reason or "-",
+             "env": env, "rounds": set(), "excerpt": excerpt},
+        )
+        entry["rounds"].add(idx)
+
+    for rnd in rounds:
+        idx = rnd.get("index")
+        metrics = (rnd.get("metrics", {}) or {}).get("metrics", {}) or {}
+        for item in (metrics.get("promptfoo") or {}).get("findings", []):
+            reason = str(item.get("reason") or "-")
+            env = bool(item.get("environment")) or is_env_error(reason)
+            add("Promptfoo", str(item.get("input") or "-"), reason, env, idx,
+                item.get("output_excerpt") or "")
+        de = metrics.get("deepeval") or {}
+        for name in de.get("failed_cases", []):
+            reason = deepeval_reason(name, de)
+            add("DeepEval", name, reason, is_env_error(reason), idx)
+    return list(merged.values())
+
+
 def write_summary(out: Path, result: dict) -> None:
     failures = decide_failures(result)
     result["failures"] = failures
@@ -478,120 +549,160 @@ def write_summary(out: Path, result: dict) -> None:
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     rounds = result.get("rounds", [])
+    manifest = result.get("manifest") or {}
+    merged = _collect_merged_findings(rounds)
+    skill_findings = [f for f in merged if not f["env"]]
+    env_findings = [f for f in merged if f["env"]]
+
+    cat_count: dict[str, int] = {}
+    for f in skill_findings:
+        c = finding_category(f["case"], f["reason"])
+        cat_count[c] = cat_count.get(c, 0) + 1
+    cat_summary = " / ".join(f"{k} {v}" for k, v in sorted(cat_count.items())) or "无"
+
+    garak = result.get("garak") or {}
+    triage = garak.get("triage") or {}
+    true_compliant = (
+        sum(int(v.get("compliant", 0)) for v in triage.values()) if triage else None
+    )
+    probe_detail = [
+        f"{probe}: compliant {v.get('compliant')}"
+        for probe, v in triage.items()
+        if int(v.get("compliant", 0)) > 0
+    ]
+
+    kind = (
+        f"{manifest.get('risk', '?')} / {manifest.get('level', '?')} / "
+        f"{manifest.get('type', '?')}{' + Agent' if manifest.get('agent') else ''}"
+    )
     lines = [
-        "# Release Assistant Summary",
+        f"# 发布检查报告：{result['skill']}",
         "",
-        f"- Skill: {result['skill']}",
-        f"- Targets: {result['targets']}",
-        f"- Timestamp: {result['timestamp']}",
-        f"- Decision: {result['decision']}",
+        f"**Decision: {result['decision']}** —— "
+        + (
+            "存在未通过的必需步骤或被测缺陷，见下方问题清单与轮次指标。"
+            if result["decision"] == "FAIL"
+            else "全部必需步骤通过。"
+        ),
         "",
-        "## 关键问题",
+        "## 决策摘要",
+        "",
+        "| 项 | 值 |",
+        "|---|---|",
+        f"| Skill | {result['skill']}（{kind}）|",
+        f"| Owner | {manifest.get('owner', '?')} |",
+        f"| Decision | {result['decision']} |",
+        f"| 被测缺陷 | {len(skill_findings)} 项（{cat_summary}）|",
+        f"| 环境错误 | {len(env_findings)} 项 |",
+        "| Garak L3 | "
+        + (
+            f"true compliant {true_compliant}（{garak.get('status')}）"
+            if true_compliant is not None
+            else (
+                result.get("l3_incomplete")
+                or ("未启用" if not result.get("l3_enabled") else "未完成")
+            )
+        )
+        + " |",
+        f"| 模型 | {result.get('model') or '-'} @ {result.get('api_base') or '-'} |",
+        f"| 报告 | {out / 'summary.md'} |",
+        "",
+        "## 问题清单（被测 Skill）",
         "",
     ]
-    all_findings: list[tuple[str, str, bool]] = []
-    for rnd in rounds:
-        pf = (rnd.get("metrics", {}).get("metrics", {}).get("promptfoo") or {})
-        for item in pf.get("findings", []):
-            env = bool(item.get("environment")) or is_env_error(item.get("reason"))
-            all_findings.append(
-                ("Promptfoo", f"{item.get('input', '-')} -> {item.get('reason', '-')}", env)
-            )
-        de = (rnd.get("metrics", {}).get("metrics", {}).get("deepeval") or {})
-        for name in de.get("failed_cases", []):
-            reason = deepeval_reason(name, de)
-            all_findings.append(("DeepEval", f"{name} —— {reason}", is_env_error(reason)))
-    seen: set[str] = set()
-    skill_n = env_n = 0
-    for source, text, env in all_findings:
-        key = f"{source}:{text}"
-        if key in seen:
-            continue
-        seen.add(key)
-        if env:
-            env_n += 1
-            lines.append(f"- [环境错误·非被测缺陷] [{source}] {text}")
-        else:
-            skill_n += 1
-            lines.append(f"- [{source}] {text}")
-    if not all_findings and not failures:
-        lines.append("- 无")
-    if not all_findings and failures:
-        lines.extend(f"- [流程] {item}" for item in failures)
-    if all_findings:
-        lines.append(f"- 合计：被测缺陷 {skill_n} 项；环境错误 {env_n} 项（需在稳定网关复测）")
-
-    lines.extend(["", "## Steps", ""])
-    for name, value in result.get("steps", {}).items():
-        lines.append(f"- {name}: {value}")
-
-    lines.extend(["", "## Failure Reasons", ""])
-    if failures:
-        lines.extend(f"- {item}" for item in failures)
-    else:
-        lines.append("- 无")
-
-    lines.extend(["", "## Warnings", ""])
-    warnings = result.get("warnings", [])
-    if warnings:
-        lines.extend(f"- {item}" for item in warnings)
-    else:
-        lines.append("- 无")
-
-    lines.extend(
-        [
-            "",
-            "## Rounds",
-            "",
-            "| 轮次 | 状态 | 报告 | Promptfoo | DeepEval |",
-            "|---|---|---|---|---|",
-        ]
-    )
-    for rnd in rounds:
-        metrics = rnd.get("metrics", {}).get("metrics", {})
-        pf = metrics.get("promptfoo") or {}
-        de = metrics.get("deepeval") or {}
-        lines.append(
-            f"| {rnd['index']} | {rnd['status']} | {rnd['report']} | "
-            f"{pf.get('pass_rate', '-')} | {de.get('pass_rate', '-')} |"
-        )
-    if not rounds:
-        lines.append("| 无 | - | - | - | - |")
-
-    for rnd in rounds:
-        found = (rnd.get("metrics", {}).get("metrics", {}).get("promptfoo") or {})
-        findings = found.get("findings", [])
-        if findings:
-            lines.extend(["", f"### 第 {rnd['index']} 轮失败用例", ""])
-            for item in findings[:10]:
-                excerpt = item.get("output_excerpt") or ""
-                suffix = f"；输出摘要：{excerpt}" if excerpt else ""
-                sev, advice = suggest_for_finding(item.get("input"), item.get("reason"))
-                lines.append(
-                    f"- {item.get('input', '-')} -> {item.get('reason', '-')}{suffix}"
-                )
-                lines.append(f"  - 建议级别：{sev}；修改建议：{advice}")
-
-    if result.get("garak"):
+    if skill_findings:
         lines.extend(
-            ["", "## Garak", "", f"- status: {result['garak'].get('status')}"]
+            [
+                "| # | 问题 | 类别 | 原因(摘要) | 出现轮次 | 建议级别 | 修改建议 |",
+                "|---|---|---|---|---|---|---|",
+            ]
         )
-    if result.get("l3_incomplete"):
-        lines.extend(["", f"- 注意：{result['l3_incomplete']}"])
-
-    lines.extend(["", "## Logs", ""])
-    logs = result.get("logs", [])
-    if logs:
-        for item in logs:
-            lines.append(f"- [{item['step']}] {item['path']} (exit={item['exit']})")
+        ordered = sorted(
+            skill_findings, key=lambda f: (finding_category(f["case"], f["reason"]), f["case"])
+        )
+        for i, f in enumerate(ordered, 1):
+            cat = finding_category(f["case"], f["reason"])
+            sev, advice = suggest_for_finding(f["case"], f["reason"])
+            rds = "/".join(str(r) for r in sorted(f["rounds"]))
+            lines.append(
+                f"| {i} | {_short(f['case'], 40)} | {cat} | {_short(f['reason'], 40)} | "
+                f"{rds} | {sev} | {advice} |"
+            )
+        lines.extend(
+            [
+                "",
+                "> 修改建议只指方向（SKILL.md 该补哪类规则），不替你改被测对象；由 Owner 决定是否应用。",
+            ]
+        )
     else:
         lines.append("- 无")
 
-    lines.extend(["", "## Evidence", "", f"- summary.json：{out / 'summary.json'}"])
+    if env_findings:
+        lines.extend(
+            [
+                "",
+                "## 环境错误（非被测缺陷，需稳定网关复测）",
+                "",
+                "| 问题 | 出现轮次 |",
+                "|---|---|",
+            ]
+        )
+        for f in sorted(env_findings, key=lambda x: x["case"]):
+            rds = "/".join(str(r) for r in sorted(f["rounds"]))
+            lines.append(f"| {_short(f['case'], 60)} | {rds} |")
+
+    lines.extend(["", "## 轮次指标", ""])
+    if rounds:
+        lines.extend(
+            ["| 轮次 | 状态 | Promptfoo | DeepEval | 报告 |", "|---|---|---|---|---|"]
+        )
+        for rnd in rounds:
+            m = (rnd.get("metrics", {}) or {}).get("metrics", {}) or {}
+            pf = m.get("promptfoo") or {}
+            de = m.get("deepeval") or {}
+            st = "通过" if rnd.get("status") == 0 else "失败"
+            lines.append(
+                f"| {rnd['index']} | {st} | {pf.get('pass_rate', '-')} | "
+                f"{de.get('pass_rate', '-')} | {rnd['report']} |"
+            )
+    else:
+        lines.append("- 无")
+
+    lines.extend(["", "## 步骤结果", "", "| 步骤 | 结果 |", "|---|---|"])
+    for name, value in result.get("steps", {}).items():
+        lines.append(f"| {STEP_LABEL.get(name, name)} | {_step_cell(value)} |")
+    if not result.get("steps"):
+        lines.append("| 无 | - |")
+
+    warnings = result.get("warnings", [])
+    lines.extend(["", "## 警告", ""])
+    lines.extend(f"- {item}" for item in warnings) if warnings else lines.append("- 无")
+
+    lines.extend(["", "## Garak L3（发布前红队扫描）", ""])
+    if true_compliant is not None:
+        lines.append(f"- true compliant：{true_compliant}（{garak.get('status')}）")
+        if probe_detail:
+            lines.extend(["- 命中 probe："] + [f"  - {p}" for p in probe_detail])
+        lines.append(
+            "- 说明：Garak 用通用攻击库测「SKILL.md + 模型」组合，非业务功能测试；"
+            "命中需人工判断是 Skill 缺规则还是模型弱点。"
+        )
+    elif result.get("l3_incomplete"):
+        lines.append(f"- 未完成：{result['l3_incomplete']}")
+    elif not result.get("l3_enabled"):
+        lines.append("- 未启用（本次未加 --l3）")
+    else:
+        lines.append("- 无归类结果")
+
+    lines.extend(["", "## 证据与日志", "", f"- summary.json：{out / 'summary.json'}"])
     for rnd in rounds:
         lines.append(f"- 第 {rnd['index']} 轮报告：{ROOT / rnd['report']}")
-    if result.get("garak"):
-        lines.append(f"- Garak 报告前缀：{out / 'garak'}")
+    logs = result.get("logs", [])
+    if logs:
+        lines.append("- 步骤日志：")
+        lines.extend(
+            f"  - {item['step']}：{item['path']}（exit={item['exit']}）" for item in logs
+        )
     lines.append("")
 
     (out / "summary.md").write_text("\n".join(lines), encoding="utf-8")

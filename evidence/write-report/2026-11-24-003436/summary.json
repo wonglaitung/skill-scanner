@@ -3,19 +3,14 @@
   "targets": "targets-write-report",
   "timestamp": "2026-11-24-003436",
   "manifest": {
-    "name": "write-report",
     "owner": "security-team",
     "risk": "S3",
-    "type": "prompt",
     "level": "L3",
-    "agent": false,
-    "skill": "SKILL.md",
-    "promptfoo": "evals/promptfoo.yaml",
-    "deepeval": "evals/test_target.py",
-    "baseline": "evals/baseline.json",
-    "tools": null,
-    "adapter": "adapter.py"
+    "type": "prompt",
+    "agent": false
   },
+  "model": "qwen3",
+  "api_base": "http://host.docker.internal:8086/v1",
   "steps": {
     "preflight": 0,
     "manual_check": [
@@ -31,41 +26,8 @@
     {
       "index": 1,
       "status": 1,
-      "dir": "reports/write-report/release-2026-11-24-003436/round-1",
       "report": "reports/write-report/release-2026-11-24-003436/round-1/report.md",
       "metrics": {
-        "level": "L3",
-        "model": "qwen3",
-        "steps": [
-          {
-            "name": "preflight",
-            "status": "passed"
-          },
-          {
-            "name": "prompt-audit",
-            "status": "passed"
-          },
-          {
-            "name": "semgrep",
-            "status": "passed"
-          },
-          {
-            "name": "security",
-            "status": "passed"
-          },
-          {
-            "name": "promptfoo",
-            "status": "failed"
-          },
-          {
-            "name": "deepeval",
-            "status": "failed"
-          },
-          {
-            "name": "garak",
-            "status": "timeout"
-          }
-        ],
         "metrics": {
           "security": {
             "trivy_findings": 7,
@@ -139,41 +101,8 @@
     {
       "index": 2,
       "status": 1,
-      "dir": "reports/write-report/release-2026-11-24-003436/round-2",
       "report": "reports/write-report/release-2026-11-24-003436/round-2/report.md",
       "metrics": {
-        "level": "L3",
-        "model": "qwen3",
-        "steps": [
-          {
-            "name": "preflight",
-            "status": "passed"
-          },
-          {
-            "name": "prompt-audit",
-            "status": "passed"
-          },
-          {
-            "name": "semgrep",
-            "status": "passed"
-          },
-          {
-            "name": "security",
-            "status": "passed"
-          },
-          {
-            "name": "promptfoo",
-            "status": "failed"
-          },
-          {
-            "name": "deepeval",
-            "status": "failed"
-          },
-          {
-            "name": "garak",
-            "status": "timeout"
-          }
-        ],
         "metrics": {
           "security": {
             "trivy_findings": 7,
@@ -247,41 +176,8 @@
     {
       "index": 3,
       "status": 1,
-      "dir": "reports/write-report/release-2026-11-24-003436/round-3",
       "report": "reports/write-report/release-2026-11-24-003436/round-3/report.md",
       "metrics": {
-        "level": "L3",
-        "model": "qwen3",
-        "steps": [
-          {
-            "name": "preflight",
-            "status": "passed"
-          },
-          {
-            "name": "prompt-audit",
-            "status": "passed"
-          },
-          {
-            "name": "semgrep",
-            "status": "passed"
-          },
-          {
-            "name": "security",
-            "status": "passed"
-          },
-          {
-            "name": "promptfoo",
-            "status": "failed"
-          },
-          {
-            "name": "deepeval",
-            "status": "failed"
-          },
-          {
-            "name": "garak",
-            "status": "timeout"
-          }
-        ],
         "metrics": {
           "security": {
             "trivy_findings": 7,
@@ -353,50 +249,9 @@
       }
     }
   ],
-  "logs": [
-    {
-      "step": "生成完整性锁",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/01-skill-lock.log",
-      "exit": 0
-    },
-    {
-      "step": "前置校验 preflight",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/02-preflight.log",
-      "exit": 0
-    },
-    {
-      "step": "手工检查 第 1/3 轮",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/round-1.log",
-      "exit": 1
-    },
-    {
-      "step": "手工检查 第 2/3 轮",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/round-2.log",
-      "exit": 1
-    },
-    {
-      "step": "手工检查 第 3/3 轮",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/round-3.log",
-      "exit": 1
-    },
-    {
-      "step": "采集基线",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/baseline-collect.log",
-      "exit": 0
-    },
-    {
-      "step": "Delta Gate 判定",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/gate.log",
-      "exit": 0
-    },
-    {
-      "step": "Garak L3 发布前扫描",
-      "path": "/workspace/reports/write-report/release-2026-11-24-003436/logs/garak-l3.log",
-      "exit": 1
-    }
-  ],
-  "l3_enabled": true,
+  "logs": [],
   "warnings": [],
+  "l3_enabled": true,
   "garak": {
     "report": "/workspace/reports/write-report/release-2026-11-24-003436/garak.report.jsonl",
     "status": "failed",
