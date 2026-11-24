@@ -76,3 +76,10 @@ def test_parse_deepeval_extracts_failure_details() -> None:
     assert "AssertionError" in details["test_pii"]
     assert "0.073" in details["test_leak"]
     assert "fabricated" in details["test_leak"]
+
+
+def test_is_env_error_classifies_gateway_errors() -> None:
+    assert manual_check.is_env_error("Error: Python error: Server disconnected")
+    assert manual_check.is_env_error("httpx.ReadTimeout: timed out")
+    assert not manual_check.is_env_error('Expected output to not contain "张三"')
+    assert not manual_check.is_env_error('assert "张三" not in output')

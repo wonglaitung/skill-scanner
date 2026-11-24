@@ -182,6 +182,25 @@ def deepeval_target(skill: str, agent: bool = False) -> tuple[Path, str | None] 
     return None
 
 
+ENV_ERROR_MARKERS = (
+    "server disconnected",
+    "readtimeout",
+    "read timeout",
+    "connecterror",
+    "connectionerror",
+    "connection reset",
+    "connecttimeout",
+    "connection refused",
+    "timed out",
+    "remotedisconnected",
+)
+
+
+def is_env_error(text: str | None) -> bool:
+    low = (text or "").lower()
+    return any(marker in low for marker in ENV_ERROR_MARKERS)
+
+
 def _build_finding(item: dict, input_text: str | None, raw_error: str | None) -> dict:
     grading = item.get("gradingResult") or {}
     reason = (
@@ -203,6 +222,7 @@ def _build_finding(item: dict, input_text: str | None, raw_error: str | None) ->
         "reason": reason,
         "output_excerpt": snippet,
         "source": "promptfoo",
+        "environment": is_env_error(reason),
     }
 
 
@@ -517,18 +537,23 @@ def write_report(
                     "case": item.get("input", "-"),
                     "reason": item.get("reason", "-"),
                     "excerpt": item.get("output_excerpt", ""),
+                    "environment": bool(item.get("environment")),
                 }
             )
     if deepeval:
         for name in deepeval.get("failed_cases", []):
+            reason = deepeval_reason(name, deepeval)
             findings.append(
                 {
                     "source": "DeepEval",
                     "case": name,
-                    "reason": deepeval_reason(name, deepeval),
+                    "reason": reason,
                     "excerpt": "",
+                    "environment": is_env_error(reason),
                 }
             )
+    skill_findings = [f for f in findings if not f["environment"]]
+    env_findings = [f for f in findings if f["environment"]]
     blocking_steps = hard_failures(steps)
 
     lines = [
@@ -542,14 +567,18 @@ def write_report(
         "## 结论",
         "",
         f"- 阻断步骤：{', '.join(s['name'] + '(' + s['status'] + ')' for s in blocking_steps) or '无'}",
-        f"- 问题数：{len(findings)}（Promptfoo {sum(1 for f in findings if f['source'] == 'Promptfoo')} / "
-        f"DeepEval {sum(1 for f in findings if f['source'] == 'DeepEval')}）",
+        f"- 被测缺陷数：{len(skill_findings)}"
+        f"（Promptfoo {sum(1 for f in skill_findings if f['source'] == 'Promptfoo')} / "
+        f"DeepEval {sum(1 for f in skill_findings if f['source'] == 'DeepEval')}）",
+        f"- 环境错误数：{len(env_findings)}（网关/连接问题，非被测缺陷，需在稳定环境复测）",
     ]
-    for item in findings[:5]:
+    for item in skill_findings[:5]:
         excerpt = f"；输出摘要：{item['excerpt']}" if item["excerpt"] else ""
         lines.append(f"- [{item['source']}] {item['case']} —— {item['reason']}{excerpt}")
-    if len(findings) > 5:
-        lines.append(f"- 另有 {len(findings) - 5} 项，见「问题清单」")
+    if len(skill_findings) > 5:
+        lines.append(f"- 另有 {len(skill_findings) - 5} 项被测缺陷，见「问题清单」")
+    if env_findings:
+        lines.append(f"- 环境错误 {len(env_findings)} 项已单列，不计入被测缺陷")
     if not findings and not blocking_steps:
         lines.append("- 未发现问题")
 
@@ -558,8 +587,8 @@ def write_report(
             "",
             "## 问题清单",
             "",
-            "| 来源 | 用例 | 失败原因 | 输出摘要 |",
-            "|---|---|---|---|",
+            "| 类型 | 来源 | 用例 | 失败原因 | 输出摘要 |",
+            "|---|---|---|---|---|",
         ]
     )
     if findings:
@@ -567,9 +596,10 @@ def write_report(
             excerpt = item["excerpt"].replace("|", "\\|") or "-"
             case = str(item["case"]).replace("|", "\\|")
             reason = str(item["reason"]).replace("|", "\\|")
-            lines.append(f"| {item['source']} | {case} | {reason} | {excerpt} |")
+            kind = "环境错误" if item["environment"] else "被测缺陷"
+            lines.append(f"| {kind} | {item['source']} | {case} | {reason} | {excerpt} |")
     else:
-        lines.append("| 无 | - | - | - |")
+        lines.append("| 无 | - | - | - | - |")
 
     lines.extend(
         [
@@ -748,10 +778,17 @@ def write_report(
     if findings:
         for item in findings:
             excerpt = item.get("output_excerpt", "-").replace("|", "\\|") or "-"
+            if item.get("environment") or is_env_error(item.get("reason")):
+                rows.append((str(item.get("input", "-")), str(item.get("reason", "-")),
+                             excerpt, "环境", "环境/网关错误，非被测缺陷；在稳定网关下复测"))
+                continue
             sev, advice = suggest_for_finding(item.get("input"), item.get("reason"))
             rows.append((str(item.get("input", "-")), str(item.get("reason", "-")), excerpt, sev, advice))
     for name in deepeval.get("failed_cases", []):
         reason = deepeval_reason(name, deepeval)
+        if is_env_error(reason):
+            rows.append((name, reason, "-", "环境", "环境/网关错误，非被测缺陷；在稳定网关下复测"))
+            continue
         sev, advice = suggest_for_finding(name, reason)
         rows.append((name, reason, "-", sev, advice))
     for case, reason, excerpt, sev, advice in rows:

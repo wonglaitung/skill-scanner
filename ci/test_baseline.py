@@ -100,3 +100,10 @@ def test_collect_from_release_report_dir(tmp_path, monkeypatch) -> None:
     )
     assert data["aggregate"]["run_count"] == 3
     assert data["aggregate"]["promptfoo"]["pass_rate"]["mean"] == 0.9
+
+
+def test_complete_run_excludes_placeholder() -> None:
+    assert not baseline._complete_run({"metrics": {"promptfoo": {"total": 0, "incomplete": True}}})
+    assert not baseline._complete_run({"metrics": {"promptfoo": {"total": 0}}})
+    assert baseline._complete_run({"metrics": {"promptfoo": {"total": 8}}})
+    assert baseline._complete_run({"metrics": {"promptfoo": {"pass_rate": 0.9}}})

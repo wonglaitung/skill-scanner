@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from manual_check import deepeval_reason, suggest_for_finding  # noqa: E402
+from manual_check import deepeval_reason, is_env_error, suggest_for_finding  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -489,25 +489,37 @@ def write_summary(out: Path, result: dict) -> None:
         "## 关键问题",
         "",
     ]
-    all_findings: list[tuple[str, str]] = []
+    all_findings: list[tuple[str, str, bool]] = []
     for rnd in rounds:
         pf = (rnd.get("metrics", {}).get("metrics", {}).get("promptfoo") or {})
         for item in pf.get("findings", []):
-            all_findings.append(("Promptfoo", f"{item.get('input', '-')} -> {item.get('reason', '-')}"))
+            env = bool(item.get("environment")) or is_env_error(item.get("reason"))
+            all_findings.append(
+                ("Promptfoo", f"{item.get('input', '-')} -> {item.get('reason', '-')}", env)
+            )
         de = (rnd.get("metrics", {}).get("metrics", {}).get("deepeval") or {})
         for name in de.get("failed_cases", []):
-            all_findings.append(("DeepEval", f"{name} —— {deepeval_reason(name, de)}"))
+            reason = deepeval_reason(name, de)
+            all_findings.append(("DeepEval", f"{name} —— {reason}", is_env_error(reason)))
     seen: set[str] = set()
-    for source, text in all_findings:
+    skill_n = env_n = 0
+    for source, text, env in all_findings:
         key = f"{source}:{text}"
         if key in seen:
             continue
         seen.add(key)
-        lines.append(f"- [{source}] {text}")
+        if env:
+            env_n += 1
+            lines.append(f"- [环境错误·非被测缺陷] [{source}] {text}")
+        else:
+            skill_n += 1
+            lines.append(f"- [{source}] {text}")
     if not all_findings and not failures:
         lines.append("- 无")
     if not all_findings and failures:
         lines.extend(f"- [流程] {item}" for item in failures)
+    if all_findings:
+        lines.append(f"- 合计：被测缺陷 {skill_n} 项；环境错误 {env_n} 项（需在稳定网关复测）")
 
     lines.extend(["", "## Steps", ""])
     for name, value in result.get("steps", {}).items():

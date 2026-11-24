@@ -111,6 +111,21 @@ def find_flaky(runs: list[dict]) -> list[dict]:
     return flaky
 
 
+def _complete_run(data: dict) -> bool:
+    """该轮是否有完整、可信的 promptfoo 指标（排除超时/网关错误造成的占位轮）。
+
+    只把「明确不完整」判为无效：incomplete=True 或 total==0。
+    total 缺失（旧/简化数据）视为完整，避免误伤。
+    """
+    pf = (data.get("metrics", {}) or {}).get("promptfoo", {}) or {}
+    if pf.get("incomplete"):
+        return False
+    total = pf.get("total")
+    if total is not None and total <= 0:
+        return False
+    return True
+
+
 def matching_summaries(
     skill: str,
     runs: int,
@@ -134,11 +149,14 @@ def matching_summaries(
         if not summaries:
             raise FileNotFoundError(f"no report at or before {report}")
 
-    latest = summaries[-1][1]
+    # 只采信完整轮次（promptfoo 超时/网关错误会留下 total=0 或 incomplete 的占位轮）。
+    complete = [(path, data) for path, data in summaries if _complete_run(data)]
+    pool = complete or summaries  # 全都不完整时退回全量，由调用方据数量判断
+    latest = pool[-1][1]
     if level is None:
         with_promptfoo = [
             data
-            for _, data in summaries
+            for _, data in pool
             if data.get("metrics", {}).get("promptfoo", {}).get("total") is not None
         ]
         if with_promptfoo:
@@ -152,7 +170,7 @@ def matching_summaries(
     )
 
     selected = []
-    for path, data in summaries:
+    for path, data in complete:
         if data.get("level") != target_level:
             continue
         if agent is not None and bool(data.get("agent")) != agent:
@@ -182,7 +200,8 @@ def collect(
         return 2
     if len(selected) < runs:
         print(
-            f"warning: requested {runs} runs, found {len(selected)} matching reports",
+            f"warning: 有效轮次不足：请求 {runs} 轮，仅 {len(selected)} 轮有完整 promptfoo 指标"
+            "（其余轮次可能因超时/网关错误被排除）",
             file=sys.stderr,
         )
 
