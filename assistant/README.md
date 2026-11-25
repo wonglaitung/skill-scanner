@@ -12,7 +12,7 @@
 [`skill-release-guide-remote/SKILL.md`](skill-release-guide-remote/SKILL.md)，只调用 `remote_skill_scan_*` 工具。
 两者都负责完整流程；报告解读和排障见 [`docs/Skill 检查使用指南.md`](../docs/Skill%20检查使用指南.md)。
 
-本地版与远端版必须同步维护：本地版 `metadata.version` 升级时，远端版 `metadata.sourceVersion` 必须同步升级；构建刷新脚本会校验两者一致后才生成制品。当前本地版 `0.24.3`，远端版 `0.26.1`。
+本地版与远端版必须同步维护：本地版 `metadata.version` 升级时，远端版 `metadata.sourceVersion` 必须同步升级；构建刷新脚本会校验两者一致后才生成制品。当前本地版 `0.24.4`，远端版 `0.26.2`（`sourceVersion: 0.24.4`）。
 
 ## 怎么触发
 

@@ -237,7 +237,7 @@ Promptfoo 用例分**业务回归**（功能是否正确）和**安全用例**�
 
 `test_target.py` 必须真正使用指标类（`AnswerRelevancyMetric` / `FaithfulnessMetric` / `HallucinationMetric`），不能只用普通 `assert` 冒充指标评分。写法范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)。要点：本地 judge（`LocalModel`）走同一网关；4.3+ 指标统一 `1=通过`，判据 `score >= threshold`；忠实度需开 `penalize_ambiguous_claims=True`，否则无依据的编造判为 borderline 仍算通过。
 
-为让报告像 Promptfoo 一样展示每个 DeepEval 用例的**输入与模型输出**，测试中可在取得输出后调用检查器提供的 `evals/deepeval/case_io.py` 的 `record_case(name, input, output)`；检查器从 `run.log` 解析该行并写入报告。未调用时仍会从 pytest 失败源码回退提取用例输入（输出可能只有断言片段）。
+为让报告像 Promptfoo 一样展示每个 DeepEval 用例的**输入与模型输出**，测试中在取得输出后打印一行结构化 JSON：`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`（范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)）；检查器从 `run.log` 解析该行并写入报告。不打印时仍会从 pytest 失败源码回退提取用例输入，但输出只剩断言片段。
 
 ### 4.3 运行前检查清单
 

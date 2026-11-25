@@ -312,9 +312,9 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 
 - 用户反馈报告中 DeepEval 只有测试函数名、看不到用例输入和输出。
 - `manual_check.py` 增强 `parse_deepeval`：新增结构化 `[deepeval-case]` 行解析（完整 input/output），并从 pytest 失败源码回退提取输入（独立大窗口，按测试头截断防串味），输出回退取断言片段。
-- 新增 `evals/deepeval/case_io.py::record_case(name, input, output)`，目标包测试调用后可在报告展示完整输入/输出；指南 §4.2 说明用法。
 - `release_assistant.py` 汇总 findings 时携带 DeepEval 的 input/output，问题清单显示「用例输入 / 测试项 / 失败原因 / 模型输出」。
-- 验证：从现有 3 轮 `run.log` 重解析，3 个 DeepEval 失败用例输入全部提取成功；重生成 summary，6 项问题均可见输入（DeepEval 标注测试项）。Ruff + 17 pytest 通过，evidence 同步。完整模型输出需目标包下轮调用 `record_case` 重跑后可见。
+- 验证：从现有 3 轮 `run.log` 重解析，3 个 DeepEval 失败用例输入全部提取成功；重生成 summary，6 项问题均可见输入（DeepEval 标注测试项）。Ruff + 17 pytest 通过，evidence 同步。完整模型输出需目标包下轮输出结构化行后重跑才可见。
+- 修正：初版新增的 `evals/deepeval/case_io.py` 目标包无法 import（不在其 `sys.path`），已删除；改为在两份适配技能的 DeepEval 范式中内嵌 `print("[deepeval-case]" + json.dumps(...))`，不依赖外部 helper。本地版 0.24.4 / 远端版 0.26.2（`sourceVersion: 0.24.4`），README 与指南同步。
 
 ## 2026-11-25：Skill 安全检查入口参数兼容
 

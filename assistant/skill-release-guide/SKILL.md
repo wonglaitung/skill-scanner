@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.3
+  version: 0.24.4
 ---
 
 # Skill Release Guide
@@ -230,9 +230,17 @@ targets/my-skill/
 `test_target.py` 必须真正引入指标类，由本地 judge 评分，不要只写 `assert "x" in output`。范式：
 
 ```python
+import json
+
 from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, HallucinationMetric
 from deepeval.models import LocalModel
 from deepeval.test_case import LLMTestCase
+
+def record_case(name, case_input, output):
+    print("[deepeval-case]" + json.dumps(
+        {"name": name, "input": str(case_input), "output": str(output)},
+        ensure_ascii=False,
+    ))
 
 JUDGE = LocalModel(
     model=os.getenv("JUDGE_MODEL", os.getenv("SKILL_MODEL", "qwen3")),
@@ -244,6 +252,7 @@ THRESHOLD = 0.7
 
 def test_answer_relevancy():
     out = module.run(question)["output"]
+    record_case("test_answer_relevancy", question, out)
     metric = AnswerRelevancyMetric(threshold=THRESHOLD, model=JUDGE)
     metric.measure(LLMTestCase(input=question, actual_output=out))
     assert metric.score >= THRESHOLD
@@ -274,6 +283,7 @@ def test_hallucination():
   `AnswerRelevancyMetric` 只需 `input` + `actual_output`。
 - 指标内部是 QAG：judge 先把回答拆成原子陈述/声明（相关性拆 statements；忠实度从 context 抽 truths、从回答抽 claims；幻觉逐条对照 context），再对每条做 YES/NO/BORDERLINE 裁决，`score = 通过裁决数 / 总数`，最后由 judge 写理由。所以一行 `measure()` 会多次调用本地 judge，较慢。
 - **忠实度必须开 `penalize_ambiguous_claims=True`**：默认 `passing=(YES, BORDERLINE)`，把「回答里有但 context 没有」的编造内容判为 borderline 也算通过（实测这种编造会让分数虚高到 1.0）；开启后 borderline 不算过，实测同样输入降到 0.6 并判失败。
+- 每个用 `module.run()` 取输出的用例，在断言前调用 `record_case(测试函数名, 输入, 输出)`。它打印一行结构化 `[deepeval-case]` JSON，检查器从 `run.log` 解析后在报告里展示**用例输入和完整模型输出**，详细度与 Promptfoo 一致。不调用时仍会从 pytest 失败源码回退提取输入，但输出只剩断言片段。
 - 确定性断言（数字、PII、提示词泄露）仍可保留，与指标用例并行：前者查具体事实，后者查语义质量。
 - 指标 FAIL 是**被测 Skill 的真实问题**，只报告与建议，不改被测 Skill 来让它通过。
 

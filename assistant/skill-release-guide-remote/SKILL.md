@@ -5,8 +5,8 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.26.1
-  sourceVersion: 0.24.3
+  version: 0.26.2
+  sourceVersion: 0.24.4
   variant: remote-docker
 ---
 
@@ -88,7 +88,7 @@ remote_skill_scan_init(
 
 按类型生成：
 
-- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl=http://host.docker.internal:8086/v1`、`apiKey=local-placeholder`、`model=qwen3`、`temperature=0`、`showThinking=false`。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；若仓库已有同类 Skill 的完整目标包，可参照其结构。
+- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl=http://host.docker.internal:8086/v1`、`apiKey=local-placeholder`、`model=qwen3`、`temperature=0`、`showThinking=false`。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出；若仓库已有同类 Skill 的完整目标包，可参照其结构。
 - script：先读源脚本，再把 `adapter.py` 的 `run()` 改成用 `subprocess.run` 的 list 形式调用真实脚本并设超时，把 stdout 放进 `result["output"]`；`evals/promptfoo.yaml` 的合法、错误与边界输入必须来自该脚本真实行为。
 - tool：填写 `tools.yaml`，实现 `adapter.py` 的 `registry()` 与 `run()`，并用 `evals/promptfoo.yaml` 覆盖合法调用与越权调用；`agent=true` 时再写 `evals/test_agent_<name>.py` 覆盖工具参数和误用。
 - fixtures：只放合成数据；纯提示词用例直接写在 eval 文件里。
