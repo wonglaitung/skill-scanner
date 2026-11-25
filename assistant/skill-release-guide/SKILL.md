@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.1
+  version: 0.24.2
 ---
 
 # Skill Release Guide
@@ -58,7 +58,7 @@ metadata:
   export SKILL_API_KEY=your-key
   export SKILL_MODEL=your-model
   ```
-- 本地/私有网关不需要 Key；只有公网网关或需要鉴权的网关才要求 `SKILL_API_KEY`。
+- 是否要求 Key 由显式配置决定：未启用鉴权时，即使是公网或内网网关都可不带 `SKILL_API_KEY`；只有启用鉴权时才要求 Key。
 - 首次运行会自动构建 `skill-checker:local` 镜像；更新依赖后可用
   `REBUILD=1 ./scripts/check_in_docker.sh ...` 重建。镜像已内置各工具依赖与 Trivy 漏洞库，
   重建仅在依赖变更时需要。
