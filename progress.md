@@ -308,6 +308,14 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 | 模型型 Skill 未沙箱 | 模型调用仍走本地网关 | 后续隔离网关与权限 |
 | 本机网关为 mock | 本机 Docker 已启用，端到端验证用 mock OpenAI 网关，未验证真实模型输出质量与新探针 | 在具备真实 `qwen3` 网关的环境复测 L2/L3 与 Garak，并保留报告 |
 
+## 2026-11-25：DeepEval 报告达到 Promptfoo 详细度
+
+- 用户反馈报告中 DeepEval 只有测试函数名、看不到用例输入和输出。
+- `manual_check.py` 增强 `parse_deepeval`：新增结构化 `[deepeval-case]` 行解析（完整 input/output），并从 pytest 失败源码回退提取输入（独立大窗口，按测试头截断防串味），输出回退取断言片段。
+- 新增 `evals/deepeval/case_io.py::record_case(name, input, output)`，目标包测试调用后可在报告展示完整输入/输出；指南 §4.2 说明用法。
+- `release_assistant.py` 汇总 findings 时携带 DeepEval 的 input/output，问题清单显示「用例输入 / 测试项 / 失败原因 / 模型输出」。
+- 验证：从现有 3 轮 `run.log` 重解析，3 个 DeepEval 失败用例输入全部提取成功；重生成 summary，6 项问题均可见输入（DeepEval 标注测试项）。Ruff + 17 pytest 通过，evidence 同步。完整模型输出需目标包下轮调用 `record_case` 重跑后可见。
+
 ## 2026-11-25：Skill 安全检查入口参数兼容
 
 - `assistant/skill-release-guide/SKILL.md` 升至 `0.24.1`。

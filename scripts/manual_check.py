@@ -309,10 +309,58 @@ def deepeval_reason(name: str, deepeval: dict) -> str:
     return "指标/断言未达阈值"
 
 
+def deepeval_case_io(name: str, deepeval: dict) -> tuple[str, str]:
+    for item in deepeval.get("failed_details", []):
+        if item.get("case") == name:
+            return str(item.get("input") or ""), str(item.get("output") or "")
+    return "", ""
+
+
+def _parse_structured_deepeval_cases(text: str) -> dict[str, dict]:
+    cases: dict[str, dict] = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("[deepeval-case]"):
+            continue
+        try:
+            obj = json.loads(stripped[len("[deepeval-case]") :].strip())
+        except (ValueError, TypeError):
+            continue
+        if isinstance(obj, dict) and obj.get("name"):
+            cases[str(obj["name"])] = {
+                "input": str(obj.get("input") or ""),
+                "output": str(obj.get("output") or ""),
+            }
+    return cases
+
+
+def _extract_case_input(block: str) -> str:
+    for raw in block.splitlines():
+        line = raw.strip()
+        matched = re.match(r"(?:question|prompt|user_input|input_text|text)\s*=\s*([\"'])(.*)\1\s*$", line)
+        if matched:
+            return matched.group(2)
+        matched = re.search(r"module\.run\(\s*([\"'])(.*)\1\s*\)", line)
+        if matched:
+            return matched.group(2)
+    return ""
+
+
+def _extract_case_output(block: str) -> str:
+    for line in block.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("E ") and "assert" in stripped and " not in " in stripped:
+            quoted = re.findall(r"([\"'])(.*?)\1", stripped)
+            if len(quoted) >= 2:
+                return quoted[-1][1]
+    return ""
+
+
 def _parse_pytest_failure_details(text: str, failed_cases: list[str]) -> list[dict]:
     """从 pytest FAILURES 段提取每个失败用例的断言详情与指标理由。"""
     if not failed_cases:
         return []
+    structured = _parse_structured_deepeval_cases(text)
     start = text.find("FAILURES")
     end = text.find("short test summary", start) if start >= 0 else -1
     segment = text[start:end] if start >= 0 and end > start else ""
@@ -323,7 +371,7 @@ def _parse_pytest_failure_details(text: str, failed_cases: list[str]) -> list[di
         if pos < 0:
             details.append({"case": name, "reason": "断言失败（详情见 run.log）"})
             continue
-        block = segment[pos : pos + 2500]
+        block = segment[pos : pos + 6000]
         next_head = re.search(r"\n_{5,}\s+test_\w+\s+_{5,}", block[10:])
         if next_head:
             block = block[: next_head.start() + 10]
@@ -341,7 +389,19 @@ def _parse_pytest_failure_details(text: str, failed_cases: list[str]) -> list[di
         )
         if len(reason) > 300:
             reason = reason[:800] + "…"
-        details.append({"case": name, "reason": reason})
+        io = structured.get(name, {})
+        io_window = segment[pos : pos + 20000]
+        io_head = re.search(r"\n_{5,}\s+test_\w+\s+_{5,}", io_window[10:])
+        if io_head:
+            io_window = io_window[: io_head.start() + 10]
+        details.append(
+            {
+                "case": name,
+                "reason": reason,
+                "input": io.get("input") or _extract_case_input(io_window),
+                "output": io.get("output") or _extract_case_output(block),
+            }
+        )
     return details
 
 
@@ -543,12 +603,14 @@ def write_report(
     if deepeval:
         for name in deepeval.get("failed_cases", []):
             reason = deepeval_reason(name, deepeval)
+            case_input, case_output = deepeval_case_io(name, deepeval)
             findings.append(
                 {
                     "source": "DeepEval",
                     "case": name,
+                    "input": case_input,
                     "reason": reason,
-                    "excerpt": "",
+                    "excerpt": case_output,
                     "environment": is_env_error(reason),
                 }
             )

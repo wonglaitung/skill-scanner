@@ -517,14 +517,21 @@ def _collect_merged_findings(rounds: list[dict]) -> list[dict]:
     """跨轮按（来源, 用例, 是否环境错误）合并，记录出现轮次。"""
     merged: dict[tuple, dict] = {}
 
-    def add(source: str, case: str, reason: str, env: bool, idx: int, excerpt: str = "") -> None:
+    def add(
+        source: str, case: str, reason: str, env: bool, idx: int,
+        excerpt: str = "", case_input: str = "",
+    ) -> None:
         key = (source, case, env)
         entry = merged.setdefault(
             key,
-            {"source": source, "case": case or "-", "reason": reason or "-",
-             "env": env, "rounds": set(), "excerpt": excerpt},
+            {"source": source, "case": case or "-", "input": case_input,
+             "reason": reason or "-", "env": env, "rounds": set(), "excerpt": excerpt},
         )
         entry["rounds"].add(idx)
+        if case_input and not entry.get("input"):
+            entry["input"] = case_input
+        if excerpt and not entry.get("excerpt"):
+            entry["excerpt"] = excerpt
 
     for rnd in rounds:
         idx = rnd.get("index")
@@ -533,11 +540,15 @@ def _collect_merged_findings(rounds: list[dict]) -> list[dict]:
             reason = str(item.get("reason") or "-")
             env = bool(item.get("environment")) or is_env_error(reason)
             add("Promptfoo", str(item.get("input") or "-"), reason, env, idx,
-                item.get("output_excerpt") or "")
+                excerpt=str(item.get("output_excerpt") or ""))
         de = metrics.get("deepeval") or {}
+        detail_by_name = {d.get("case"): d for d in de.get("failed_details", [])}
         for name in de.get("failed_cases", []):
             reason = deepeval_reason(name, de)
-            add("DeepEval", name, reason, is_env_error(reason), idx)
+            detail = detail_by_name.get(name) or {}
+            add("DeepEval", name, reason, is_env_error(reason), idx,
+                excerpt=str(detail.get("output") or ""),
+                case_input=str(detail.get("input") or ""))
     return list(merged.values())
 
 
@@ -619,7 +630,10 @@ def write_summary(out: Path, result: dict) -> None:
             sev, advice = suggest_for_finding(f["case"], f["reason"])
             rds = "/".join(str(r) for r in sorted(f["rounds"]))
             lines.append(f"### {i}. [{sev}] {cat}（出现轮次 {rds}）")
-            lines.append(f"- 用例：{f['case']}")
+            case_input = str(f.get("input") or "")
+            lines.append(f"- 用例输入：{case_input or f['case']}")
+            if case_input and case_input != f["case"]:
+                lines.append(f"- 测试项：{f['case']}")
             lines.append(f"- 失败原因：{f['reason']}")
             if f.get("excerpt"):
                 lines.append(f"- 模型输出：{f['excerpt']}")
