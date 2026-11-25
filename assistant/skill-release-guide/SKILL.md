@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.0
+  version: 0.24.1
 ---
 
 # Skill Release Guide
@@ -20,7 +20,10 @@ metadata:
 完整流程只在本文件维护；报告解读、常见问题和手动调试命令见
 [`docs/Skill 检查使用指南.md`](../../docs/Skill%20检查使用指南.md)。
 
-## 开始前先问清
+## 开始前先确认
+
+启动器可能把检查参数作为一行提示词注入，用中文分号分隔 `mode/source/name/owner/risk/type/level/runs/tolerance/maxTokens/agent/l3/llmAudit/allowLargeSource/force`。
+如果提示词中已有这些字段，直接使用，不要重复询问；只在字段缺失或冲突时向用户确认。否则按下面列表问清：
 
 - Skill 名称
 - Skill 来源路径
@@ -55,6 +58,7 @@ metadata:
   export SKILL_API_KEY=your-key
   export SKILL_MODEL=your-model
   ```
+- 本地/私有网关不需要 Key；只有公网网关或需要鉴权的网关才要求 `SKILL_API_KEY`。
 - 首次运行会自动构建 `skill-checker:local` 镜像；更新依赖后可用
   `REBUILD=1 ./scripts/check_in_docker.sh ...` 重建。镜像已内置各工具依赖与 Trivy 漏洞库，
   重建仅在依赖变更时需要。
@@ -79,8 +83,10 @@ metadata:
 
 - `docker version` 若报 WSL 集成提示或 `/var/run/docker.sock` 不存在，先在 Windows 侧启动
   Docker Desktop，并开启 Ubuntu 的 WSL 集成；不要改用宿主机直接运行检查。
-- 网关连通性先确认：`curl -H "Authorization: Bearer $SKILL_API_KEY" "$SKILL_API_BASE/models"`
-  应返回 200。检查工具会自动携带 Key 和兼容 UA；若返回 403，先核对 Key 是否有效、
+- 网关连通性先确认：需要鉴权时用
+  `curl -H "Authorization: Bearer $SKILL_API_KEY" "$SKILL_API_BASE/models"`；
+  无需 Key 时直接请求 `"$SKILL_API_BASE/models"`。应返回 200。
+  检查工具会自动携带 Key 和兼容 UA；若返回 403，先核对 Key 是否有效、
   网关是否允许该来源。Key 只通过环境变量传入，不得写入目标包、`fixtures/` 或报告。
 
 `targets/` 不是仓库固定内容：第 1 步的 `init` 会在本地生成它；也可用 `--targets <私有路径>`
