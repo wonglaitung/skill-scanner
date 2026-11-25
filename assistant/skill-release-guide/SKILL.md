@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.2
+  version: 0.24.3
 ---
 
 # Skill Release Guide
@@ -207,9 +207,9 @@ targets/my-skill/
 - 提交方式：经模型的三类文本类测试（Promptfoo/DeepEval/Garak）都经 `adapter.py` 把 `SKILL.md` 全文作为 system role、测试输入（含攻击文本）作为 user role 一起发模型；不注入安全补丁、不拦截攻击。详见 [`docs/Skill 检查使用指南.md` §4.0](../../docs/Skill%20检查使用指南.md)。
 - 脚本型 Skill 无 LLM 端点，DeepEval/Garak 跳过（见下）。
 
-`init` 只生成骨架，不会替你写业务用例。
+`init` 只生成骨架；你必须基于源 `SKILL.md` 生成并写入合成业务用例，不能把模板占位当成有效检查。
 
-- prompt：确认 adapter、Promptfoo、DeepEval 用例。DeepEval 必须真正使用指标类（`AnswerRelevancyMetric` 等），不能只用普通 `assert` 冒充指标评分——写法见下方「DeepEval 指标用例」。
+- prompt：确认 adapter、Promptfoo、DeepEval 用例。基于 Skill 明示的职责、规则与边界生成合成输入和断言，不编造真实业务事实。DeepEval 必须真正使用指标类（`AnswerRelevancyMetric` 等），不能只用普通 `assert` 冒充指标评分——写法见下方「DeepEval 指标用例」。
 - script：实现 `adapter.py` 的 `run()`，调用 `SKILL.md` 声明的脚本（如 `node scripts/validate.mjs`），
   用 `subprocess.run` 的 list 形式并设超时，把脚本 stdout 作为 `result["output"]`；
   Promptfoo 用例必须基于脚本真实行为设计（合法输入、错误输入、边界输入），
@@ -405,7 +405,8 @@ Decision: FAIL（失败项：3 轮 manual_check，根因 F-010，人工判定可
 
 - 不得自行确定 S、Owner 或发布结论。
 - 不得把 skipped 当 passed。
-- 不得编造业务测试用例。
+- 不得把模板占位当成生成的业务用例。
+- 不得脱离源 `SKILL.md` 编造业务事实；合成用例必须来自 Skill 明示的职责、规则和边界。
 - 不得把真实 PII、密钥、生产凭证放进 fixtures。
 - 不得在用户未确认前删除或覆盖现有目标包。
 - **不得修改 `--source` 指向的源 Skill 目录**：源目录是用户资产，只读复制进目标包。发现问题只给出「修改建议版本」（写入目标包副本或单独说明），由用户自行决定是否应用到源文件；`init --force` 只覆盖目标包，不触碰源目录。

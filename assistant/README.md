@@ -4,11 +4,15 @@
 
 | Skill | 用途 |
 |---|---|
-| `skill-release-guide` | 从放置 Skill 到生成报告的用户旅程助手 |
+| `skill-release-guide` | 本地 Bash/Python/Docker 版用户旅程助手 |
+| `skill-release-guide-remote` | Windows 安装包远端 Docker 版；由构建刷新脚本生成安装包内的 `runtime/skills/skill-release-guide/SKILL.md` |
 
-使用方式：把 `assistant/skill-release-guide/` 加载到支持 Skill 的 Agent 环境，或让 Agent 直接读取
-[`skill-release-guide/SKILL.md`](skill-release-guide/SKILL.md)。它负责完整流程；报告解读和排障见
-[`docs/Skill 检查使用指南.md`](../docs/Skill%20检查使用指南.md)。
+使用方式：本地检查把 `assistant/skill-release-guide/` 加载到支持 Skill 的 Agent 环境，或让 Agent 直接读取
+[`skill-release-guide/SKILL.md`](skill-release-guide/SKILL.md)。Windows 安装包使用
+[`skill-release-guide-remote/SKILL.md`](skill-release-guide-remote/SKILL.md)，只调用 `remote_skill_scan_*` 工具。
+两者都负责完整流程；报告解读和排障见 [`docs/Skill 检查使用指南.md`](../docs/Skill%20检查使用指南.md)。
+
+本地版与远端版必须同步维护：本地版 `metadata.version` 升级时，远端版 `metadata.sourceVersion` 必须同步升级；构建刷新脚本会校验两者一致后才生成制品。当前本地版 `0.24.3`，远端版 `0.26.1`。
 
 ## 怎么触发
 
@@ -20,7 +24,7 @@
 先初始化和单次检查；通过后再跑 3 轮基线，不跑 L3。
 ```
 
-Agent 会先补问缺失信息，然后按 `init → check → run` 执行。S 等级和 Owner 必须由人给出，Agent 不能自行决定。
+Agent 会先补问缺失信息，然后按 `init → 生成并写入合成业务用例 → check → run` 执行。S 等级和 Owner 必须由人给出，Agent 不能自行决定。
 
 ## 案例 1：新导入纯提示词 Skill
 
@@ -54,8 +58,9 @@ Agent 实际执行：
   --runs 3
 ```
 
-真实检查时，`init` 只生成骨架。Agent 会指出还缺哪些 Promptfoo、DeepEval 或 fixtures；
-业务用例必须由用户确认，不能由 Agent 编造。单次 `check` 有 FAIL 时不会直接进入 3 轮。
+真实检查时，`init` 只生成骨架。Agent 必须基于源 `SKILL.md` 生成并写入合成业务用例，
+不得用模板占位顶替，也不得编造真实业务事实或写入真实 PII；Owner 仍需用户给出并签核。
+单次 `check` 有 FAIL 时不会直接进入 3 轮。
 
 结果在：
 

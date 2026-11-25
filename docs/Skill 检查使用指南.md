@@ -6,7 +6,7 @@
 
 ## 两种使用方式
 
-推荐**用技能让 AI 引导完成**：把 [`assistant/skill-release-guide`](../assistant/skill-release-guide/SKILL.md) 加载到支持 Skill 的 Agent 环境，用自然语言说明目标，AI 会补问缺失信息、依次执行 `init → check → run`、解读报告并给出建议。你不必自己拼命令；S 等级、Owner 和业务用例仍需你决定或确认（AI 不自行定级、不编造业务用例）。
+推荐**用技能让 AI 引导完成**：把 [`assistant/skill-release-guide`](../assistant/skill-release-guide/SKILL.md) 加载到支持 Skill 的 Agent 环境，用自然语言说明目标，AI 会补问缺失信息、依次执行 `init → 生成并写入合成业务用例 → check → run`、解读报告并给出建议。你不必自己拼命令；S 等级和 Owner 必须由你给出，合成业务用例应来自源 Skill 明示的规则，不得由 AI 编造真实业务事实。
 
 ```text
 使用 skill-release-guide 检查 /path/to/skill。
@@ -190,7 +190,7 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
 
 第 1 类不调模型，是基础门禁；第 2-5 类经模型评测被测 Skill。下面按需补充各类型的用例。
 
-`init` 只生成骨架、不写业务用例。按矩阵补充：
+`init` 只生成骨架；Agent 应按矩阵补充基于源 Skill 生成的合成业务用例，模板占位不能作为有效检查：
 
 | 矩阵项 | 运行前还要完成 | 预计用时（含准备） | 仅运行测试 |
 |---|---|---|---|

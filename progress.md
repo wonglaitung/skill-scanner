@@ -323,3 +323,9 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 代码实现后，在本文件记录命令、覆盖率与试点结果。
 
 - `assistant/skill-release-guide/SKILL.md` 升至 `0.24.2`：将“是否需要网关 Key”改为显式配置语义，不再仅按本地/私有地址推断。
+
+## 2026-11-25：远端适配版纳入源仓库
+
+- 新增 `assistant/skill-release-guide-remote/SKILL.md`，作为 Windows 安装包远端 Docker 流程的权威源，版本 `0.26.1`，`sourceVersion` 跟踪本地版 `0.24.3`。
+- 远端版要求 `init` 后读取源 Skill 与目标包骨架，生成并写回合成业务用例，拒绝模板占位；与本地版的“用户确认业务用例”语义对齐但不直接改写被测源 Skill。
+- 构建刷新脚本同时复制检查器快照和远端适配版，安装包只消费生成的 `runtime/skills/skill-release-guide/SKILL.md`；源版本不一致时构建失败。
