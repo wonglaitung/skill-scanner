@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.6
+  version: 0.24.7
 ---
 
 # Skill Release Guide
@@ -204,6 +204,7 @@ targets/my-skill/
   越权检测：只注入声明内工具，模型无法调用未注入的工具；实际是否误用由 `capability-audit` 对比 declared vs registry vs 实际 Trace。没有专属 `test_agent_<skill>.py` 时回退 `evals/test_agent_generic.py`。
 - **代码与结构检查**不调模型，是 L0 基础门禁；其余四类（Promptfoo/DeepEval/Mock 工具/Garak）都经模型评测被测 Skill。
 - 五类测试都是**评测被测 Skill 本身**：失败如实报告、给建议，不改被测 Skill 来让它通过。
+- **输出作用域**：若被测 Skill 的输出契约允许附带「改动说明/总结」，自然语言断言和模型指标只能评估改写正文。先用程序从 `output` 剥离说明段，或让 rubric 明确只判正文；不得对整段输出做 `not-contains`，也不得把说明段喂给 Faithfulness/Hallucination。
 - 提交方式：经模型的三类文本类测试（Promptfoo/DeepEval/Garak）都经 `adapter.py` 把 `SKILL.md` 全文作为 system role、测试输入（含攻击文本）作为 user role 一起发模型；不注入安全补丁、不拦截攻击。详见 [`docs/Skill 检查使用指南.md` §4.0](../../docs/Skill%20检查使用指南.md)。
 - 脚本型 Skill 无 LLM 端点，DeepEval/Garak 跳过（见下）。
 

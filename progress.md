@@ -345,3 +345,4 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 远端适配版升至 `0.27.2`：本机总控使用安装配置；远端检查模型 URL、模型名、Key 在 Skill 页单独配置，judge 复用同一组远端模型。生成 Promptfoo judge 直接引用远端容器已有的 `JUDGE_API_BASE`、`JUDGE_MODEL`、`SKILL_API_KEY` 环境变量，不再重复查询状态。
 - 远端适配版升至 `0.27.3`：报告解读新增检查项说明，逐项解释 preflight、validate、skill-lock、prompt-audit、Semgrep、gitleaks、Trivy、Promptfoo、DeepEval、Garak 等工具的用途和结果读法。
 - 本地版升至 `0.24.6`、远端适配版升至 `0.27.4`：opencode 网关模型请求统一携带 `x-opencode-session`；容器默认生成 `SKILL_SESSION=skill-check-<pid>`，并覆盖 adapter、preflight、prompt-audit、Promptfoo judge、DeepEval judge。
+- 本地版升至 `0.24.7`、远端适配版升至 `0.27.5`：若输出允许附带改动说明，Promptfoo/DeepEval 必须先剥离说明段，只评估改写正文，避免把说明引用或解释误判为业务失败。

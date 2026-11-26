@@ -211,6 +211,8 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
 | Garak | L3 通用攻击库红队扫描 | 先看 true compliant；需结合模型抵抗力人工判断 |
 | baseline / Delta Gate | 比较多轮基线与本轮波动 | Flaky 或超容差要解释，不能只看单轮 |
 
+> 用例作用域：若被测 Skill 的输出允许附带「改动说明/总结」，Promptfoo 和 DeepEval 只能评估改写正文。先剥离说明段再做 `not-contains` 或指标评分；不得用整段输出判自然语言问题，也不得把说明段喂给 Faithfulness/Hallucination。
+
 `init` 只生成骨架；Agent 应按矩阵补充基于源 Skill 生成的合成业务用例，模板占位不能作为有效检查：
 
 | 矩阵项 | 运行前还要完成 | 预计用时（含准备） | 仅运行测试 |

@@ -5,8 +5,8 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.27.4
-  sourceVersion: 0.24.6
+  version: 0.27.5
+  sourceVersion: 0.24.7
   variant: remote-docker
 ---
 
@@ -86,6 +86,8 @@ remote_skill_scan_init(
 3. 根据源 `SKILL.md` 的职责、边界规则、输入输出格式生成合成用例；不要编造真实业务事实，也不要写入真实 PII、密钥或生产凭证。
 4. 用 `remote_skill_scan_write_target(name, file, content)` 写回目标包。写入后再次 `remote_skill_scan_read_target` 确认不是模板占位。
 5. 工具会拒收含 `[TODO]`、`请替换为真实测试输入` 等内容的文件；被拒收时按错误修正后重试，不要绕过。
+
+**输出作用域**：若源 Skill 允许输出「改动说明/总结」，Promptfoo 和 DeepEval 只能评估改写正文。先提取「改写后」正文，剥离「改动说明/修改说明/所做更改」等段落后再做 `not-contains` 或指标评分；不得对整段输出做 `not-contains`，也不得把说明段喂给 Faithfulness/Hallucination。
 
 按类型生成：
 
