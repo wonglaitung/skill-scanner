@@ -308,6 +308,12 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 | 模型型 Skill 未沙箱 | 模型调用仍走本地网关 | 后续隔离网关与权限 |
 | 本机网关为 mock | 本机 Docker 已启用，端到端验证用 mock OpenAI 网关，未验证真实模型输出质量与新探针 | 在具备真实 `qwen3` 网关的环境复测 L2/L3 与 Garak，并保留报告 |
 
+## 2026-11-25：修复 CI pytest 收集错误
+
+- GitHub Actions 报 `pytest -q` 收集 `evals/deepeval/test_agent_generic.py` 时 `ModuleNotFoundError: No module named 'harness'`（CI 只装 requirements-dev，无 harness/deepeval；模块级 `skipif` 在 import 之后才生效，挡不住 collection error）。
+- 修根因：workflow 的 pytest 步骤限定 `pytest ci/ -q`（评测用例依赖网关/harness/Docker，本就不在托管 runner 跑）；新增 `pytest.ini` 设 `testpaths = ci`，让裸 `pytest -q` 也不误收评测用例；`test_agent_generic.py` 在 import harness 前加模块级 `pytest.skip(allow_module_level=True)` 防御。
+- 验证：`pytest ci/ -q` 与裸 `pytest -q` 均 41 passed / 5 skipped；Ruff 通过；显式指定 `ci/test_manual_check.py` 仍可跑。
+
 ## 2026-11-25：DeepEval 报告达到 Promptfoo 详细度
 
 - 用户反馈报告中 DeepEval 只有测试函数名、看不到用例输入和输出。

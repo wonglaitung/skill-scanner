@@ -22,6 +22,9 @@ from pathlib import Path
 
 import pytest
 
+if os.getenv("RUN_LLM_EVALS") != "1":
+    pytest.skip("set RUN_LLM_EVALS=1", allow_module_level=True)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "adapters"))
 

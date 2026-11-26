@@ -35,7 +35,7 @@ jobs:
         run: ruff check adapters ci evals scripts
 
       - name: Pytest
-        run: pytest -q
+        run: pytest ci/ -q
 
 # LLM 评测（Promptfoo / DeepEval / Garak）依赖本地模型网关，
 # 不在 GitHub 托管 runner 上运行；请在本机或自托管 runner 执行。
