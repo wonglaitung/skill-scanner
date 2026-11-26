@@ -12,6 +12,7 @@ API_KEY="${SKILL_API_KEY:-local-placeholder}"
 MODEL="${SKILL_MODEL:-qwen3}"
 JUDGE_BASE="${JUDGE_API_BASE:-$API_BASE}"
 JUDGE_MODEL="${JUDGE_MODEL:-$MODEL}"
+SESSION="${SKILL_SESSION:-skill-check-$$}"
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1 || [[ "${REBUILD:-0}" == "1" ]]; then
   echo "building $IMAGE ..."
@@ -54,6 +55,7 @@ RUN_ARGS=(
   -e SKILL_MODEL="$MODEL"
   -e JUDGE_API_BASE="$JUDGE_BASE"
   -e JUDGE_MODEL="$JUDGE_MODEL"
+  -e SKILL_SESSION="$SESSION"
   -e SKILL_MANUAL_TIMEOUT="${SKILL_MANUAL_TIMEOUT:-7200}"
   -e SKILL_GARAK_TIMEOUT="${SKILL_GARAK_TIMEOUT:-7200}"
   --user "$(id -u):$(id -g)"

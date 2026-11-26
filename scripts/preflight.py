@@ -229,6 +229,7 @@ def target_preflight(args: argparse.Namespace) -> int:
             headers={
                 "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
                 "User-Agent": "curl/8.0",
+                "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
             },
         )
         try:
@@ -433,6 +434,7 @@ def main() -> int:
             headers={
                 "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
                 "User-Agent": "curl/8.0",
+                "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
             },
         )
         try:

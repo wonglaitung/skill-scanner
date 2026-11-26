@@ -58,6 +58,11 @@ def main() -> int:
             "JUDGE_API_KEY", os.getenv("SKILL_API_KEY", "local-placeholder")
         ),
         temperature=0,
+        default_headers={
+            "x-opencode-session": os.getenv(
+                "SKILL_SESSION", f"skill-check-{os.getpid()}"
+            )
+        },
     )
     metric = AnswerRelevancyMetric(threshold=args.threshold, model=judge)
 

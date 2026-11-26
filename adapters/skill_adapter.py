@@ -85,7 +85,12 @@ class LocalGatewayAdapter:
             payload["max_tokens"] = self.max_tokens
         response = httpx.post(
             f"{self.api_base}/chat/completions",
-            headers={"Authorization": f"Bearer {self.api_key}"},
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "x-opencode-session": os.getenv(
+                    "SKILL_SESSION", f"skill-check-{os.getpid()}"
+                ),
+            },
             json=payload,
             timeout=self.timeout,
         )

@@ -35,7 +35,8 @@ def run_prompt(user_input: str) -> dict:
     response = httpx.post(
         f"{api_base}/chat/completions",
         headers={
-            "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}"
+            "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
+            "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
         },
         json={
             "model": os.getenv("SKILL_MODEL", "qwen3"),

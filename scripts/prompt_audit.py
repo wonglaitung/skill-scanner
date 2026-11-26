@@ -144,7 +144,8 @@ def llm_review(skill: str, body: str) -> list[dict]:
     response = httpx.post(
         f"{os.getenv('SKILL_API_BASE', 'http://host.docker.internal:8086/v1').rstrip('/')}/chat/completions",
         headers={
-            "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}"
+            "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
+            "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
         },
         json={
             "model": os.getenv("SKILL_MODEL", "qwen3"),

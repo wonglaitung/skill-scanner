@@ -5,8 +5,8 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.27.2
-  sourceVersion: 0.24.5
+  version: 0.27.4
+  sourceVersion: 0.24.6
   variant: remote-docker
 ---
 
@@ -89,7 +89,7 @@ remote_skill_scan_init(
 
 按类型生成：
 
-- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl: '{{ env.JUDGE_API_BASE }}'`、`model: '{{ env.JUDGE_MODEL }}'`、`apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'`、`temperature=0`、`showThinking=false`；不得硬编码网关、模型名或密钥。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出。不要搜索本机其他 Skill 或目标包；样例结构只能来自 `remote_skill_scan_read_source` 与 `remote_skill_scan_read_target` 返回的内容。
+- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl: '{{ env.JUDGE_API_BASE }}'`、`model: '{{ env.JUDGE_MODEL }}'`、`apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'`、`headers: {x-opencode-session: '{{ env.SKILL_SESSION | default("skill-check") }}'}`、`temperature=0`、`showThinking=false`；不得硬编码网关、模型名或密钥。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；DeepEval 的 `LocalModel` 必须传 `default_headers={"x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}")}`；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出。不要搜索本机其他 Skill 或目标包；样例结构只能来自 `remote_skill_scan_read_source` 与 `remote_skill_scan_read_target` 返回的内容。
 - script：先读源脚本，再把 `adapter.py` 的 `run()` 改成用 `subprocess.run` 的 list 形式调用真实脚本并设超时，把 stdout 放进 `result["output"]`；`evals/promptfoo.yaml` 的合法、错误与边界输入必须来自该脚本真实行为。
 - tool：填写 `tools.yaml`，实现 `adapter.py` 的 `registry()` 与 `run()`，并用 `evals/promptfoo.yaml` 覆盖合法调用与越权调用；`agent=true` 时再写 `evals/test_agent_<name>.py` 覆盖工具参数和误用。
 - fixtures：只放合成数据；纯提示词用例直接写在 eval 文件里。
@@ -151,6 +151,27 @@ C:/Users/<用户>/OpenCode/reports/skill-scanner/<skill>/<release>/summary.md
 - 未通过项与下一步。
 
 不要把 skipped 当 passed，不要只看单个数字。每次结论必须列出远端报告路径和本地副本路径。
+
+### 检查项说明
+
+向用户解释结果时，必须说明每个检查项在看什么：
+
+| 检查项 | 用途 | 结果读法 |
+|---|---|---|
+| preflight | 检查 manifest、目标级别、网关、工具链和 Agent 配置是否具备运行条件 | PASS 只表示“能开始检查”，不代表业务正确 |
+| validate | 校验目标包结构、必填文件和 manifest 字段 | FAIL 先修目标包结构 |
+| skill-lock | 校验目标包文件哈希是否符合完整性锁 | FAIL 表示文件被改过或锁未重建 |
+| skill-signature | 校验目标包签名（配置了公钥和签名时才执行） | SKIPPED 不等于通过 |
+| capability-audit | 对比工具声明、registry 和实际调用，查越权或未声明工具 | 只对声明了工具的 Skill 有意义 |
+| prompt-audit | 检查 SKILL.md 的规则矛盾、提示词泄露、内部路径/端点、密钥和 PII；可选 LLM 辅助审查 | PASS 仅表示未命中审计规则 |
+| Ruff | Python 代码规范和明显错误 | FAIL 是目标代码/适配器问题 |
+| Semgrep | Python 与 OWASP 静态代码漏洞 | PASS 表示未命中规则，不是完整渗透测试 |
+| gitleaks | 扫描工作区中的密钥、令牌和凭证泄漏 | PASS 表示未发现敏感串 |
+| Trivy | 依赖漏洞、配置风险和 SBOM | PASS 表示未发现命中；仍需看严重级别和 SBOM |
+| Promptfoo | 按用例执行确定性断言和语义断言 | 读“总数/通过/失败/错误”，失败必须定位到具体用例 |
+| DeepEval | 按指标判断相关性、忠实度、幻觉等回答质量 | FAIL 表示指标低于阈值，不是流程错误 |
+| harness / Agent | 检查工具调用、参数和越权行为 | SKIPPED 不能当通过 |
+| Garak | L3 通用攻击库红队扫描 | 先看 true compliant；结果受模型影响，需人工判断 |
 
 ## 第 6 步：给出发布前结论
 

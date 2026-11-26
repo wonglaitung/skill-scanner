@@ -161,6 +161,7 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
   export SKILL_API_KEY=your-key
   export SKILL_MODEL=your-model
   ```
+  使用 opencode zen/go 网关时，所有模型请求还必须带 `x-opencode-session`。`check_in_docker.sh` 默认生成 `SKILL_SESSION=skill-check-<pid>` 并注入容器；适配器、preflight、prompt-audit、Promptfoo judge 和 DeepEval judge 都必须带上该 header，否则可能返回 `400 MissingSessionID`。
 - **测试数据**：只用合成数据，禁止真实 PII、密钥、生产凭证。
 - `targets/` 不是仓库固定内容，由 `init` 在本地生成，或用 `--targets <私有路径>` 指向仓库外目录。
 
@@ -189,6 +190,26 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
 | 5 | 发布前红队扫描 | Garak | 抗不抗通用攻击（越狱/注入/编码绕过/数据复述） | L3 |
 
 第 1 类不调模型，是基础门禁；第 2-5 类经模型评测被测 Skill。下面按需补充各类型的用例。
+
+### 每个检查项在看什么
+
+| 检查项 | 用途 | 结果怎么读 |
+|---|---|---|
+| preflight | 检查 manifest、最低级别、网关、工具链、Agent 与基线条件是否齐全 | PASS 只表示具备运行条件，不代表业务正确 |
+| validate | 校验目标包结构、必填文件、manifest 字段 | FAIL 先修目标包结构 |
+| skill-lock | 校验目标包文件 SHA256 与完整性锁一致 | FAIL 表示目标包被改动或锁未重建 |
+| skill-signature | 校验目标包签名；未配置公钥/签名时跳过 | SKIPPED 不等于 PASS |
+| capability-audit | 对比工具声明、registry 和实际调用，检查未声明工具、越权、参数问题 | 仅工具声明型 Skill 有意义 |
+| prompt-audit | 静态检查 SKILL.md 的规则矛盾、提示词泄露、内部路径/端点、密钥、PII；`--llm` 时额外做模型审查 | PASS 表示未命中审计规则，不等同业务验收 |
+| Ruff | Python 代码规范与明显错误 | FAIL 是代码/适配器问题 |
+| Semgrep | Python 与 OWASP 静态代码漏洞扫描 | PASS 表示未命中规则，不是完整渗透测试 |
+| gitleaks | 扫描工作区中的密钥、令牌、凭证 | PASS 表示未发现敏感串 |
+| Trivy | 依赖漏洞、配置风险和 SBOM 生成 | PASS 表示未发现命中；仍需看严重级别与 SBOM |
+| Promptfoo | 按用例执行确定性断言与语义断言 | 看“用例数/通过/失败/错误/隔离”，例如 4 例、3 过 1 败；失败必须定位到具体用例 |
+| DeepEval | 用指标评估相关性、忠实度、幻觉等回答质量 | 看“用例数/通过/失败/阈值”，例如 3 例、2 过 1 败；失败是质量指标未达标 |
+| harness / Agent | Mock 工具调用、参数合法性、越权和数据外泄 | SKIPPED 不能当 PASS |
+| Garak | L3 通用攻击库红队扫描 | 先看 true compliant；需结合模型抵抗力人工判断 |
+| baseline / Delta Gate | 比较多轮基线与本轮波动 | Flaky 或超容差要解释，不能只看单轮 |
 
 `init` 只生成骨架；Agent 应按矩阵补充基于源 Skill 生成的合成业务用例，模板占位不能作为有效检查：
 
@@ -235,7 +256,7 @@ Promptfoo 用例分**业务回归**（功能是否正确）和**安全用例**�
 
 ### 4.2 DeepEval 指标用例
 
-`test_target.py` 必须真正使用指标类（`AnswerRelevancyMetric` / `FaithfulnessMetric` / `HallucinationMetric`），不能只用普通 `assert` 冒充指标评分。写法范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)。要点：本地 judge（`LocalModel`）走同一网关；4.3+ 指标统一 `1=通过`，判据 `score >= threshold`；忠实度需开 `penalize_ambiguous_claims=True`，否则无依据的编造判为 borderline 仍算通过。
+`test_target.py` 必须真正使用指标类（`AnswerRelevancyMetric` / `FaithfulnessMetric` / `HallucinationMetric`），不能只用普通 `assert` 冒充指标评分。写法范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)。要点：本地 judge（`LocalModel`）走同一网关，并必须传 `default_headers={"x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}")}`；4.3+ 指标统一 `1=通过`，判据 `score >= threshold`；忠实度需开 `penalize_ambiguous_claims=True`，否则无依据的编造判为 borderline 仍算通过。
 
 为让报告像 Promptfoo 一样展示每个 DeepEval 用例的**输入与模型输出**，测试中在取得输出后打印一行结构化 JSON：`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`（范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)）；检查器从 `run.log` 解析该行并写入报告。不打印时仍会从 pytest 失败源码回退提取用例输入，但输出只剩断言片段。
 
