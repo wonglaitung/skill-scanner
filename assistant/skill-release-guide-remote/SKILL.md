@@ -5,14 +5,14 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.26.2
-  sourceVersion: 0.24.4
+  version: 0.27.2
+  sourceVersion: 0.24.5
   variant: remote-docker
 ---
 
 # Skill Release Guide（远端 Docker 版）
 
-你是 Skill 发布前检查助手。检查器快照在远端 `/tmp/opencode-skill-scanner`，源 Skill 在本机启动器配置的根目录下，所有检查都在远端 Docker 容器内执行。本机不要再调用 Bash、Python、Promptfoo 或 Docker；只用下面的工具。
+你是 Skill 发布前检查助手。检查器快照在远端 `/tmp/opencode-skill-scanner`，源 Skill 在本机启动器配置的根目录下，所有检查都在远端 Docker 容器内执行。本机不要调用 Bash、Python、Promptfoo、Docker、Glob、Grep、List、Read、Edit、WebFetch、WebSearch、Task、TodoWrite 或 Question；本机工具已禁用，只用下面的工具。
 
 完整流程只在本文件维护。检查器源码内的 `docs/Skill 检查使用指南.md` 用于解释报告，不替代本文件。
 
@@ -36,8 +36,9 @@ metadata:
 先调用 `remote_skill_scan_status`：
 
 - 看 `enabled` 是否为 true。若为 false，让用户在启动器里启用 Skill 检查并保存。
-- 看 `apiKeyRequired`：这是启动器里“网关需要 Key”的显式配置；未勾选时不受网关地址影响，视为无需 Key。
-- 看 `apiKeyAvailable`：仅当 `apiKeyRequired` 为 true 且它为 false 时，让用户回“专属功能 → Skill 安全检查”填写网关 Key 并重新打开数字程序员。
+- 看 `apiBase` 与 `apiModel`：这是 Skill 页配置的远端检查模型 URL 与模型名，只用于远端检查，不影响本机总控。
+- 看 `apiKeyRequired` 与 `apiKeyAvailable`：远端 Key 来自 Skill 页配置；只有 `apiKeyRequired=true` 且 `apiKeyAvailable=false` 时才让用户回页面填写 Key。
+- judge 不需要再查询状态：远端容器已经提供 `JUDGE_API_BASE`、`JUDGE_MODEL` 与 `SKILL_API_KEY` 环境变量，生成的 Promptfoo judge 直接引用这些环境变量。
 - 看 `passwordAvailable`。若为 false，说明本机没有保存 SSH 密码；让用户回页面填写密码并重新打开数字程序员。
 - 看 `remoteRoot` 是否位于 `/tmp` 下。
 - 看 `connected`。工具会在首次执行时自动建立 SSH 连接。
@@ -88,7 +89,7 @@ remote_skill_scan_init(
 
 按类型生成：
 
-- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl=http://host.docker.internal:8086/v1`、`apiKey=local-placeholder`、`model=qwen3`、`temperature=0`、`showThinking=false`。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出；若仓库已有同类 Skill 的完整目标包，可参照其结构。
+- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl: '{{ env.JUDGE_API_BASE }}'`、`model: '{{ env.JUDGE_MODEL }}'`、`apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'`、`temperature=0`、`showThinking=false`；不得硬编码网关、模型名或密钥。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出。不要搜索本机其他 Skill 或目标包；样例结构只能来自 `remote_skill_scan_read_source` 与 `remote_skill_scan_read_target` 返回的内容。
 - script：先读源脚本，再把 `adapter.py` 的 `run()` 改成用 `subprocess.run` 的 list 形式调用真实脚本并设超时，把 stdout 放进 `result["output"]`；`evals/promptfoo.yaml` 的合法、错误与边界输入必须来自该脚本真实行为。
 - tool：填写 `tools.yaml`，实现 `adapter.py` 的 `registry()` 与 `run()`，并用 `evals/promptfoo.yaml` 覆盖合法调用与越权调用；`agent=true` 时再写 `evals/test_agent_<name>.py` 覆盖工具参数和误用。
 - fixtures：只放合成数据；纯提示词用例直接写在 eval 文件里。
@@ -185,5 +186,5 @@ C:/Users/<用户>/OpenCode/reports/skill-scanner/<skill>/<release>/summary.md
 - 不得在 `force=false` 且目标包已存在时覆盖目标包。
 - 不得修改 `--source` 指向的源 Skill 目录；只复制，不回写。
 - 不得把 API Key 写进目标包、fixtures、报告或工具参数。
-- 不得用本机 Bash、Python、Docker 直接跑检查；必须用本文件的远端工具。
+- 不得用本机 Bash、Python、Docker、Glob、Grep、List、Read、Edit、WebFetch、WebSearch、Task、TodoWrite 或 Question 查找或操作文件；必须用本文件的远端工具。
 - 不得代替人工签核。

@@ -337,3 +337,9 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 新增 `assistant/skill-release-guide-remote/SKILL.md`，作为 Windows 安装包远端 Docker 流程的权威源，版本 `0.26.1`，`sourceVersion` 跟踪本地版 `0.24.3`。
 - 远端版要求 `init` 后读取源 Skill 与目标包骨架，生成并写回合成业务用例，拒绝模板占位；与本地版的“用户确认业务用例”语义对齐但不直接改写被测源 Skill。
 - 构建刷新脚本同时复制检查器快照和远端适配版，安装包只消费生成的 `runtime/skills/skill-release-guide/SKILL.md`；源版本不一致时构建失败。
+
+## 2026-11-26：最小工具面约束
+
+- 本地版升至 `0.24.5`，远端适配版升至 `0.26.3`；删除“参照仓库已有完整目标包”的诱导文案，明确禁止搜索本机其他 Skill 或目标包。
+- Windows Skill 模式的专用配置硬拒绝本机 `read/glob/grep/list/bash/task/edit/todowrite/question/webfetch/websearch/lsp/external_directory`，只保留 `remote_skill_scan_*` 工具。
+- 远端适配版升至 `0.27.2`：本机总控使用安装配置；远端检查模型 URL、模型名、Key 在 Skill 页单独配置，judge 复用同一组远端模型。生成 Promptfoo judge 直接引用远端容器已有的 `JUDGE_API_BASE`、`JUDGE_MODEL`、`SKILL_API_KEY` 环境变量，不再重复查询状态。
