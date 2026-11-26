@@ -336,6 +336,8 @@ reports/<skill>/release-<timestamp>/
 
 单次检查：`reports/<skill>/target-<timestamp>/`（`report.md`、`summary.json`、`run.log`、`promptfoo.json`）。L3 原始报告：`reports/garak/release/<skill>/<timestamp>/`（`garak.report.jsonl`、`garak.report.html`、`garak_summary.json`、`garak_summary.md`）。
 
+远端 Windows 模式通过 `remote_skill_scan_report` 回传完整审计包：release 报告目录与运行日志、目标包（用例/adapter/SKILL.md）和 `skills.lock.json` 都下载到本机 `reports/skill-scanner/<skill>/<release>/`，不会只留 `summary.md`。
+
 ### 7.2 阅读顺序
 
 1. `summary.md` 顶部的「结论 + 关键问题」——一眼看到 Decision、问题数、每个问题的来源/用例/失败原因；

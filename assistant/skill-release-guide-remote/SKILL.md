@@ -5,7 +5,7 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.27.5
+  version: 0.27.7
   sourceVersion: 0.24.7
   variant: remote-docker
 ---
@@ -135,10 +135,13 @@ remote_skill_scan_run(skill, runs, tolerance, l3, llmAudit, maxTokens)
 
 ## 第 5 步：读取报告
 
-调用 `remote_skill_scan_report(skill)`。它会读取最新 release 的 `summary.md`，并在本机复制一份到：
+调用 `remote_skill_scan_report(skill)`。它会读取最新 release 或单次 `target-*` 检查的 `summary.md`，并把完整审计包下载到：
 
 ```text
-C:/Users/<用户>/OpenCode/reports/skill-scanner/<skill>/<release>/summary.md
+C:/Users/<用户>/OpenCode/reports/skill-scanner/<skill>/<release>/
+├── summary.md / summary.json / round-* / logs/
+├── target/                 # 目标包用例、adapter、manifest、SKILL.md
+└── skills.lock.json        # 完整性锁
 ```
 
 重点看：

@@ -346,3 +346,5 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 远端适配版升至 `0.27.3`：报告解读新增检查项说明，逐项解释 preflight、validate、skill-lock、prompt-audit、Semgrep、gitleaks、Trivy、Promptfoo、DeepEval、Garak 等工具的用途和结果读法。
 - 本地版升至 `0.24.6`、远端适配版升至 `0.27.4`：opencode 网关模型请求统一携带 `x-opencode-session`；容器默认生成 `SKILL_SESSION=skill-check-<pid>`，并覆盖 adapter、preflight、prompt-audit、Promptfoo judge、DeepEval judge。
 - 本地版升至 `0.24.7`、远端适配版升至 `0.27.5`：若输出允许附带改动说明，Promptfoo/DeepEval 必须先剥离说明段，只评估改写正文，避免把说明引用或解释误判为业务失败。
+- 远端适配版升至 `0.27.6`：`remote_skill_scan_report` 下载完整审计包，包括 release 报告目录与运行日志、目标包用例与 adapter、`skills.lock.json`，不再只复制 `summary.md`。
+- 远端适配版升至 `0.27.7`：报告选择同时支持完整 `release-*` 和单次 `target-*` 检查目录，单次 check 也能回传完整审计包。
