@@ -83,11 +83,21 @@ metadata:
 
 - `docker version` 若报 WSL 集成提示或 `/var/run/docker.sock` 不存在，先在 Windows 侧启动
   Docker Desktop，并开启 Ubuntu 的 WSL 集成；不要改用宿主机直接运行检查。
-- 网关连通性先确认：需要鉴权时用
-  `curl -H "Authorization: Bearer $SKILL_API_KEY" "$SKILL_API_BASE/models"`；
-  无需 Key 时直接请求 `"$SKILL_API_BASE/models"`。应返回 200。
-  检查工具会自动携带 Key 和兼容 UA；若返回 403，先核对 Key 是否有效、
-  网关是否允许该来源。Key 只通过环境变量传入，不得写入目标包、`fixtures/` 或报告。
+- 网关连通性先确认：用真实端点做一次最小请求，不要探测 `/models`（许多网关只放行
+  `/chat/completions`，探测 `/models` 会返回 `403 path_not_allowed`）：
+  ```bash
+  curl -sS -X POST "$SKILL_API_BASE/chat/completions" \
+    -H "Authorization: Bearer $SKILL_API_KEY" \
+    -H "Content-Type: application/json" \
+    -H "x-opencode-session: skill-check" \
+    -H "x-opencode-request: skill-check" \
+    -H "x-opencode-client: eval" \
+    -H "x-opencode-project: eval-project" \
+    -d "{\"model\":\"$SKILL_MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":1}"
+  ```
+  应返回 200。若返回 `agent_no_allowed`，先确认四个 opencode 头齐全；
+  若返回 401/403，核对 Key 与网关白名单。Key 只通过环境变量传入，
+  不得写入目标包、`fixtures/` 或报告。
 
 `targets/` 不是仓库固定内容：第 1 步的 `init` 会在本地生成它；也可用 `--targets <私有路径>`
 指向仓库外的目标包目录。仓库不附带任何存量目标包。
