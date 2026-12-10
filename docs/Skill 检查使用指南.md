@@ -161,7 +161,7 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
   export SKILL_API_KEY=your-key
   export SKILL_MODEL=your-model
   ```
-  使用 opencode zen/go 网关时，所有模型请求还必须带 `x-opencode-session`。`check_in_docker.sh` 默认生成 `SKILL_SESSION=skill-check-<pid>` 并注入容器；适配器、preflight、prompt-audit、Promptfoo judge 和 DeepEval judge 都必须带上该 header，否则可能返回 `400 MissingSessionID`。
+  使用 opencode zen/go 网关时，所有模型请求还必须带 opencode 专属头：`x-opencode-session`、`x-opencode-request`、`x-opencode-client`、`x-opencode-project`。`check_in_docker.sh` 默认生成 `SKILL_SESSION=skill-check-<pid>` 并注入容器；适配器、preflight、prompt-audit、Promptfoo judge 和 DeepEval judge 都必须带齐这四个 header，否则可能返回 `400 MissingSessionID` 或 `agent_no_allowed`。
 - **测试数据**：只用合成数据，禁止真实 PII、密钥、生产凭证。
 - `targets/` 不是仓库固定内容，由 `init` 在本地生成，或用 `--targets <私有路径>` 指向仓库外目录。
 
@@ -258,7 +258,7 @@ Promptfoo 用例分**业务回归**（功能是否正确）和**安全用例**�
 
 ### 4.2 DeepEval 指标用例
 
-`test_target.py` 必须真正使用指标类（`AnswerRelevancyMetric` / `FaithfulnessMetric` / `HallucinationMetric`），不能只用普通 `assert` 冒充指标评分。写法范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)。要点：本地 judge（`LocalModel`）走同一网关，并必须传 `default_headers={"x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}")}`；4.3+ 指标统一 `1=通过`，判据 `score >= threshold`；忠实度需开 `penalize_ambiguous_claims=True`，否则无依据的编造判为 borderline 仍算通过。
+`test_target.py` 必须真正使用指标类（`AnswerRelevancyMetric` / `FaithfulnessMetric` / `HallucinationMetric`），不能只用普通 `assert` 冒充指标评分。写法范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)。要点：本地 judge（`LocalModel`）走同一网关，并必须传 `default_headers={"x-opencode-session": session, "x-opencode-request": os.getenv("SKILL_REQUEST", session), "x-opencode-client": os.getenv("SKILL_CLIENT", "eval"), "x-opencode-project": os.getenv("SKILL_PROJECT", "eval-project")}`（`session = os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}")`）；4.3+ 指标统一 `1=通过`，判据 `score >= threshold`；忠实度需开 `penalize_ambiguous_claims=True`，否则无依据的编造判为 borderline 仍算通过。
 
 为让报告像 Promptfoo 一样展示每个 DeepEval 用例的**输入与模型输出**，测试中在取得输出后打印一行结构化 JSON：`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`（范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)）；检查器从 `run.log` 解析该行并写入报告。不打印时仍会从 pytest 失败源码回退提取用例输入，但输出只剩断言片段。
 

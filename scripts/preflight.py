@@ -14,6 +14,8 @@ from pathlib import Path
 
 import yaml
 
+from gateway_headers import opencode_headers
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = ROOT / "targets"
 DEEPEVAL_SKILLS = {"write-report", "system-specification", "manager-report"}
@@ -65,7 +67,7 @@ def check_gateway(api_base: str, api_key: str, model: str) -> tuple[str, str]:
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "User-Agent": "curl/8.0",
-            "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
+            **opencode_headers(),
         },
         data=json.dumps(
             {

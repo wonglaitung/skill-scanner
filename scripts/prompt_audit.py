@@ -11,6 +11,8 @@ from pathlib import Path
 import httpx
 import yaml
 
+from gateway_headers import opencode_headers
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = ROOT / "targets"
 
@@ -145,7 +147,7 @@ def llm_review(skill: str, body: str) -> list[dict]:
         f"{os.getenv('SKILL_API_BASE', 'http://host.docker.internal:8086/v1').rstrip('/')}/chat/completions",
         headers={
             "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
-            "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
+            **opencode_headers(),
         },
         json={
             "model": os.getenv("SKILL_MODEL", "qwen3"),

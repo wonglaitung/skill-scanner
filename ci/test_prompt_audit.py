@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 spec = importlib.util.spec_from_file_location("prompt_audit", ROOT / "scripts" / "prompt_audit.py")
 prompt_audit = importlib.util.module_from_spec(spec)
 assert spec.loader is not None

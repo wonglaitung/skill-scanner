@@ -53,5 +53,7 @@ def test_scaffold_prompt_target(tmp_path: Path) -> None:
     assert (target / "SKILL.md").exists()
     assert (target / "manifest.yaml").exists()
     assert (target / "adapter.py").exists()
-    assert "x-opencode-session" in (target / "adapter.py").read_text(encoding="utf-8")
+    adapter = (target / "adapter.py").read_text(encoding="utf-8")
+    assert "x-opencode-session" in adapter
+    assert "x-opencode-client" in adapter
     assert (target / "evals" / "promptfoo.yaml").exists()

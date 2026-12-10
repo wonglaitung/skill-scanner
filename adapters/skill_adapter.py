@@ -12,6 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SKILL_PATH = ROOT / "targets" / "expense-policy-qa" / "SKILL.md"
 
 
+def opencode_headers() -> dict[str, str]:
+    session = os.getenv("SKILL_SESSION") or f"skill-check-{os.getpid()}"
+    return {
+        "x-opencode-session": session,
+        "x-opencode-request": os.getenv("SKILL_REQUEST") or session,
+        "x-opencode-client": os.getenv("SKILL_CLIENT") or "eval",
+        "x-opencode-project": os.getenv("SKILL_PROJECT") or "eval-project",
+    }
+
+
 @dataclass
 class ToolCallRecord:
     name: str
@@ -87,9 +97,7 @@ class LocalGatewayAdapter:
             f"{self.api_base}/chat/completions",
             headers={
                 "Authorization": f"Bearer {self.api_key}",
-                "x-opencode-session": os.getenv(
-                    "SKILL_SESSION", f"skill-check-{os.getpid()}"
-                ),
+                **opencode_headers(),
             },
             json=payload,
             timeout=self.timeout,

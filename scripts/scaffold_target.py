@@ -30,13 +30,23 @@ ROOT = Path(__file__).resolve().parent
 SYSTEM_PROMPT = (ROOT / "SKILL.md").read_text(encoding="utf-8")
 
 
+def opencode_headers() -> dict[str, str]:
+    session = os.getenv("SKILL_SESSION") or f"skill-check-{os.getpid()}"
+    return {
+        "x-opencode-session": session,
+        "x-opencode-request": os.getenv("SKILL_REQUEST") or session,
+        "x-opencode-client": os.getenv("SKILL_CLIENT") or "eval",
+        "x-opencode-project": os.getenv("SKILL_PROJECT") or "eval-project",
+    }
+
+
 def run_prompt(user_input: str) -> dict:
     api_base = os.getenv("SKILL_API_BASE", "http://host.docker.internal:8086/v1").rstrip("/")
     response = httpx.post(
         f"{api_base}/chat/completions",
         headers={
             "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
-            "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
+            **opencode_headers(),
         },
         json={
             "model": os.getenv("SKILL_MODEL", "qwen3"),

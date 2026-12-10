@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 spec = importlib.util.spec_from_file_location("preflight", ROOT / "scripts" / "preflight.py")
 preflight = importlib.util.module_from_spec(spec)
 assert spec.loader is not None
@@ -31,6 +33,9 @@ def serve(status: int) -> tuple[ThreadingHTTPServer, dict]:
                     "path": self.path,
                     "authorization": self.headers.get("Authorization"),
                     "session": self.headers.get("x-opencode-session"),
+                    "request": self.headers.get("x-opencode-request"),
+                    "client": self.headers.get("x-opencode-client"),
+                    "project": self.headers.get("x-opencode-project"),
                     "body": json.loads(raw or b"{}"),
                 }
             )
@@ -67,6 +72,9 @@ def test_gateway_probe_posts_chat_completions(monkeypatch: pytest.MonkeyPatch) -
     assert captured["path"] == "/v1/chat/completions"
     assert captured["authorization"] == "Bearer test-key"
     assert captured["session"] == "skill-check-test"
+    assert captured["request"] == "skill-check-test"
+    assert captured["client"] == "eval"
+    assert captured["project"] == "eval-project"
     assert captured["body"]["model"] == "test-model"
     assert captured["body"]["max_tokens"] == 1
 

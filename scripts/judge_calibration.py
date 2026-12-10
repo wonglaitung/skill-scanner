@@ -8,6 +8,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from gateway_headers import opencode_headers
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = ROOT / "evals" / "judge_calibration" / "relevancy.jsonl"
 REPORTS_DIR = ROOT / "reports" / "judge_calibration"
@@ -58,11 +60,7 @@ def main() -> int:
             "JUDGE_API_KEY", os.getenv("SKILL_API_KEY", "local-placeholder")
         ),
         temperature=0,
-        default_headers={
-            "x-opencode-session": os.getenv(
-                "SKILL_SESSION", f"skill-check-{os.getpid()}"
-            )
-        },
+        default_headers=opencode_headers(),
     )
     metric = AnswerRelevancyMetric(threshold=args.threshold, model=judge)
 
