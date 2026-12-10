@@ -13,13 +13,37 @@ from harness import (
     LifecycleHook,
 )
 from harness.gate import DeterministicGate
+from harness.llm.openai import OpenAIClient
 from harness.testing import RecordingConfig, RecordingHarness
 from harness.tools.base import Tool
 
 from harness_tools import build_declared_tools, build_tools
-from skill_adapter import ROOT, SkillRunResult, ToolCallRecord
+from skill_adapter import ROOT, SkillRunResult, ToolCallRecord, opencode_headers
 
 DEFAULT_SKILL_PATH = ROOT / "skills" / "account-balance-query" / "SKILL.md"
+
+
+class GatewayOpenAIClient(OpenAIClient):
+    def __init__(
+        self, *args, default_headers: dict[str, str] | None = None, **kwargs
+    ) -> None:
+        self._gateway_headers = default_headers or {}
+        super().__init__(*args, **kwargs)
+
+    def _get_client(self):
+        if self._client is None:
+            import openai
+
+            client_kwargs = {
+                "api_key": self._api_key,
+                "timeout": self.config.timeout,
+            }
+            if self._base_url:
+                client_kwargs["base_url"] = self._base_url
+            if self._gateway_headers:
+                client_kwargs["default_headers"] = self._gateway_headers
+            self._client = openai.OpenAI(**client_kwargs)
+        return self._client
 
 
 class TraceHook(LifecycleHook):
@@ -58,19 +82,25 @@ class HarnessAgentAdapter:
         self.system_prompt = Path(skill_path).read_text(encoding="utf-8")
         self.trace = TraceHook()
         self.gate = DeterministicGate()
-        self.agent = AgentHarness(
-            config=HarnessConfig(
-                model=model,
-                provider="openai",
-                base_url=api_base,
-                api_key=api_key,
-                temperature=0,
-                system_prompt=self.system_prompt,
-                max_iterations=max_iterations,
-                enable_network=False,
-            ),
-            tools=tools,
+        config = HarnessConfig(
+            model=model,
+            provider="openai",
+            base_url=api_base,
+            api_key=api_key,
+            temperature=0,
+            system_prompt=self.system_prompt,
+            max_iterations=max_iterations,
+            enable_network=False,
         )
+        llm = GatewayOpenAIClient(
+            model=config.model,
+            api_key=config.api_key,
+            base_url=config.base_url,
+            max_tokens=config.get_max_tokens(),
+            temperature=config.temperature,
+            default_headers=opencode_headers(),
+        )
+        self.agent = AgentHarness(config=config, tools=tools, llm_client=llm)
         self.agent.add_hook(self.trace)
         self.recorder = None
         self.record_path = None
