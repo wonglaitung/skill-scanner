@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -53,6 +54,47 @@ def api_base_url() -> str:
     return os.getenv(
         "SKILL_API_BASE", "http://host.docker.internal:8086/v1"
     ).rstrip("/")
+
+
+def check_gateway(api_base: str, api_key: str, model: str) -> tuple[str, str]:
+    url = f"{api_base.rstrip('/')}/chat/completions"
+    request = urllib.request.Request(
+        url,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "curl/8.0",
+            "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
+        },
+        data=json.dumps(
+            {
+                "model": model,
+                "messages": [{"role": "user", "content": "ping"}],
+                "temperature": 0,
+                "max_tokens": 1,
+            }
+        ).encode(),
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return "OK", f"{api_base} (POST /chat/completions {response.status})"
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:200]
+        detail = f"{api_base}: HTTP {exc.code} {exc.reason}"
+        if body:
+            detail += f" {body}"
+        if exc.code == 401:
+            return "FAIL", f"{detail} — SKILL_API_KEY 无效或缺失"
+        if exc.code == 403:
+            return "FAIL", f"{detail} — 网关未放行 POST /chat/completions"
+        if exc.code == 429:
+            return "WARN", f"{detail} — 网关可达但被限流"
+        if exc.code in {400, 422}:
+            return "FAIL", f"{detail} — 网关路径与鉴权可达，但请求体或 SKILL_MODEL 不被接受"
+        return "FAIL", detail
+    except Exception as exc:  # noqa: BLE001
+        return "FAIL", f"{api_base}: gateway unreachable: {type(exc).__name__}: {exc}"
 
 
 def env_python(env_name: str, fallback: str) -> tuple[bool, str]:
@@ -223,20 +265,12 @@ def target_preflight(args: argparse.Namespace) -> int:
             add("OK", "prompt-audit", f"{prompt_data.get('warnings', 0)} warnings")
 
     if not args.skip_network:
-        api_base = api_base_url()
-        request = urllib.request.Request(
-            f"{api_base}/models",
-            headers={
-                "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
-                "User-Agent": "curl/8.0",
-                "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
-            },
+        status, message = check_gateway(
+            api_base_url(),
+            os.getenv("SKILL_API_KEY", "local-placeholder"),
+            os.getenv("SKILL_MODEL", "qwen3"),
         )
-        try:
-            with urllib.request.urlopen(request, timeout=10):
-                add("OK", "gateway", api_base)
-        except Exception as exc:  # noqa: BLE001
-            add("FAIL", "gateway", f"{api_base}: {exc}")
+        add(status, "gateway", message)
 
     if manifest["agent"]:
         ok, label = env_python("HARNESS_PYTHON", ".venv-harness/bin/python")
@@ -428,20 +462,12 @@ def main() -> int:
 
     # Environment checks
     if not args.skip_network:
-        api_base = api_base_url()
-        request = urllib.request.Request(
-            f"{api_base}/models",
-            headers={
-                "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
-                "User-Agent": "curl/8.0",
-                "x-opencode-session": os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}"),
-            },
+        status, message = check_gateway(
+            api_base_url(),
+            os.getenv("SKILL_API_KEY", "local-placeholder"),
+            os.getenv("SKILL_MODEL", "qwen3"),
         )
-        try:
-            with urllib.request.urlopen(request, timeout=10):
-                add("OK", "gateway", api_base)
-        except Exception as exc:  # noqa: BLE001
-            add("FAIL", "gateway", f"{api_base}: {exc}")
+        add(status, "gateway", message)
 
     if args.agent:
         ok, label = env_python("HARNESS_PYTHON", ".venv-harness/bin/python")
