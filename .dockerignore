@@ -1,7 +1,7 @@
 .git
 .trivy-cache
 node_modules
-.venv-harness
+.venv*
 reports
 __pycache__
 .pytest_cache
