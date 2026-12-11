@@ -66,7 +66,6 @@ def check_gateway(api_base: str, api_key: str, model: str) -> tuple[str, str]:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "User-Agent": "curl/8.0",
             **opencode_headers(),
         },
         data=json.dumps(

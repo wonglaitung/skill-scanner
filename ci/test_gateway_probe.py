@@ -32,6 +32,7 @@ def serve(status: int) -> tuple[ThreadingHTTPServer, dict]:
                     "method": self.command,
                     "path": self.path,
                     "authorization": self.headers.get("Authorization"),
+                    "user_agent": self.headers.get("User-Agent"),
                     "session": self.headers.get("x-opencode-session"),
                     "request": self.headers.get("x-opencode-request"),
                     "client": self.headers.get("x-opencode-client"),
@@ -71,6 +72,7 @@ def test_gateway_probe_posts_chat_completions(monkeypatch: pytest.MonkeyPatch) -
     assert captured["method"] == "POST"
     assert captured["path"] == "/v1/chat/completions"
     assert captured["authorization"] == "Bearer test-key"
+    assert captured["user_agent"] == "opencode/skill-check"
     assert captured["session"] == "skill-check-test"
     assert captured["request"] == "skill-check-test"
     assert captured["client"] == "eval"
