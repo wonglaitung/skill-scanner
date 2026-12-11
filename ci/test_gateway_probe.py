@@ -72,7 +72,7 @@ def test_gateway_probe_posts_chat_completions(monkeypatch: pytest.MonkeyPatch) -
     assert captured["method"] == "POST"
     assert captured["path"] == "/v1/chat/completions"
     assert captured["authorization"] == "Bearer test-key"
-    assert captured["user_agent"] == "opencode/skill-check"
+    assert captured["user_agent"] == "opencode"
     assert captured["session"] == "skill-check-test"
     assert captured["request"] == "skill-check-test"
     assert captured["client"] == "eval"
