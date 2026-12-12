@@ -19,6 +19,17 @@
 | [`assistant/README.md`](../assistant/README.md) | 入口 Skill 的三种使用案例 |
 | [`evals/garak/README.md`](../evals/garak/README.md) | L3 独立扫描环境与历史结果 |
 
+### 工程参考（摘要，不做流程/门禁权威）
+
+以下文档为 agent 与开发者提供导航与契约；与上表或 `AGENTS.md` 冲突时，以上表与 `AGENTS.md` 为准。
+
+| 文档 | 用途 |
+|---|---|
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | 模块结构、数据流、不变量、扩展点与失败模式摘要 |
+| [`DATA_CONTRACTS.md`](DATA_CONTRACTS.md) | `SKILL.md`/`manifest.yaml`/`summary.json`/`baseline.json`/Garak 等字段与校验 |
+| [`../convention/00-编码规约.md`](../convention/00-编码规约.md) | 编码与验证规约原文，`AGENTS.md` 指向它 |
+| [`../opencode.json`](../opencode.json) | opencode 自动注入的文档与权限配置 |
+
 `targets/` 不是仓库内容：由 `init` 在本地生成，或用 `--targets <私有路径>` 指向外部目标包目录。
 
 ## 阅读顺序
@@ -34,6 +45,7 @@
 - S/L/Agent 定级、运行前置、报告解读和排障只在 [`Skill 检查使用指南.md`](Skill%20检查使用指南.md) 维护。
 - 方案决策、工具链、门禁和路线图只在 [`Agent Skill 工程化检查方案与生产路线.md`](Agent%20Skill%20工程化检查方案与生产路线.md) 维护。
 - 审核报告格式只在 [`对抗审核报告模板.md`](对抗审核报告模板.md) 维护。
+- 架构与数据契约摘要见 [`ARCHITECTURE.md`](ARCHITECTURE.md)、[`DATA_CONTRACTS.md`](DATA_CONTRACTS.md)；只做导航，冲突以方案文档与 `AGENTS.md` 为准。
 
 ## 不放在这里的内容
 

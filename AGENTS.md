@@ -21,6 +21,9 @@ Agent Skill 工程化**评测工具**：目的是找出被评测 Skill 的真实
 3. [`assistant/skill-release-guide/SKILL.md`](assistant/skill-release-guide/SKILL.md)：唯一用户入口，初始化、检查、基线、Gate、L3 与报告。
 4. [`docs/Skill 检查使用指南.md`](docs/Skill%20检查使用指南.md)：S 风险、L 深度、Agent 标志、最低检查矩阵、报告解读与排障。
 5. [`docs/README.md`](docs/README.md)：文档索引；只保留当前有效文档。
+6. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：模块结构、数据流、不变量与失败模式摘要（冲突以方案文档与 `AGENTS.md` 为准）。
+7. [`docs/DATA_CONTRACTS.md`](docs/DATA_CONTRACTS.md)：`SKILL.md`/`manifest.yaml`/`summary.json`/`baseline.json`/Garak 等字段与校验。
+8. [`convention/00-编码规约.md`](convention/00-编码规约.md)：编码与验证规约原文；本节不复制全文。
 
 ## 当前阶段
 
@@ -47,6 +50,8 @@ ci/                     # 校验与门禁脚本
 scripts/                # 手工检查与基线工具
 reports/                # 测试报告与证据（产物不入库）
 scripts/check_in_docker.sh  # 宿主机唯一入口
+convention/             # 编码规约（AGENTS.md 指向）
+opencode.json           # opencode 指令注入与权限配置
 progress.md
 AGENTS.md
 ```

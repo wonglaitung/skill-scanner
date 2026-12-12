@@ -354,3 +354,11 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 本地版升至 `0.24.7`、远端适配版升至 `0.27.5`：若输出允许附带改动说明，Promptfoo/DeepEval 必须先剥离说明段，只评估改写正文，避免把说明引用或解释误判为业务失败。
 - 远端适配版升至 `0.27.6`：`remote_skill_scan_report` 下载完整审计包，包括 release 报告目录与运行日志、目标包用例与 adapter、`skills.lock.json`，不再只复制 `summary.md`。
 - 远端适配版升至 `0.27.7`：报告选择同时支持完整 `release-*` 和单次 `target-*` 检查目录，单次 check 也能回传完整审计包。
+
+## 2026-12-12：补充工程文档并将 README 对齐 skill-verifier 九段式
+
+- 新增 `opencode.json`（instructions 注入 `AGENTS.md` + `docs/ARCHITECTURE.md`，pytest/ruff/docker/脚本允许，破坏性命令保持 ask）。
+- 新增 `convention/00-编码规约.md`、`docs/ARCHITECTURE.md`、`docs/DATA_CONTRACTS.md`。
+- 更新 `docs/README.md` 索引与 `AGENTS.md` 必读/目录约定。
+- 按 `/data/skill-verifier/README.md` 形式重写 `README.md`：一句话定位 + 9 节（定位/快速开始/运行时链路/判断权分层/报告内容/资产层/门禁与验证/示例与命令入口/闭环与边界），保留 v2.14 事实与远端适配版。
+- 未提交前完成校验：围栏配对、相对链接、`opencode.json` 可解析、`pytest ci/` 通过。
