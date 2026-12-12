@@ -383,3 +383,9 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - `manual_check` 新增 `promptfoo_finding`/`deepeval_finding` 与 `deepeval_detail`，`write_report` 与 `release_assistant._collect_merged_findings` 复用，去掉重复组装与重复遍历。
 - `detect_template_warnings` 增加 Owner 为 `TODO`/缺失时的警告（规则 8/9）。
 - 新增 `ci/test_finding_rules.py` 与 owner 占位测试；`pytest ci/ -q` 50 passed / 5 skipped，Ruff 通过。
+
+## 2026-12-12：入口技能版本升级
+
+- 本地版 `0.24.7` → `0.24.8`；远端适配版 `0.27.7` → `0.27.8`，`sourceVersion` 同步为 `0.24.8`。
+- `assistant/README.md` 当前版本说明同步；`AGENTS.md` 方案主文档引用由 v2.14 修正为实际的 v2.15。
+- 未提交。

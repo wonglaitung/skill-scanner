@@ -11,7 +11,7 @@ Agent Skill 工程化**评测工具**：目的是找出被评测 Skill 的真实
 - 区分两类 FAIL：工具链/流程自身的错误（调用 bug、日志缺失、judge 配置错、超时等）必须修根因后重跑；被测 Skill 的问题只报告与建议，不替它修到通过。
 
 - 仓库：https://github.com/wonglaitung/skill-scanner
-- 方案主文档：`docs/Agent Skill 工程化检查方案与生产路线.md`（v2.14）
+- 方案主文档：`docs/Agent Skill 工程化检查方案与生产路线.md`（v2.15）
 - 当前进度：`progress.md`
 
 ## 开始工作前必读

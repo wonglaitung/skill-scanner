@@ -12,7 +12,7 @@
 [`skill-release-guide-remote/SKILL.md`](skill-release-guide-remote/SKILL.md)，只调用 `remote_skill_scan_*` 工具。
 两者都负责完整流程；报告解读和排障见 [`docs/Skill 检查使用指南.md`](../docs/Skill%20检查使用指南.md)。
 
-本地版与远端版必须同步维护：本地版 `metadata.version` 升级时，远端版 `metadata.sourceVersion` 必须同步升级；构建刷新脚本会校验两者一致后才生成制品。当前本地版 `0.24.7`，远端版 `0.27.7`（`sourceVersion: 0.24.7`）。本机总控使用安装配置；远端检查模型 URL、模型名和 Key 在 Skill 页单独配置，judge 复用同一组远端模型。远端版在 Windows Skill 模式下运行，专用配置已硬拒绝本机文件与命令工具；报告说明需逐项解释各检查工具的用途和结果含义。opencode 网关要求所有模型请求携带 opencode 专属头：`User-Agent: opencode`、`x-opencode-session`、`x-opencode-request`、`x-opencode-client`、`x-opencode-project`。若输出允许附带改动说明，断言和指标只评估改写正文；报告工具下载完整审计包，包括运行日志、目标包用例、adapter 和完整性锁，并同时支持 release 与单次 target 检查。
+本地版与远端版必须同步维护：本地版 `metadata.version` 升级时，远端版 `metadata.sourceVersion` 必须同步升级；构建刷新脚本会校验两者一致后才生成制品。当前本地版 `0.24.8`，远端版 `0.27.8`（`sourceVersion: 0.24.8`）。本机总控使用安装配置；远端检查模型 URL、模型名和 Key 在 Skill 页单独配置，judge 复用同一组远端模型。远端版在 Windows Skill 模式下运行，专用配置已硬拒绝本机文件与命令工具；报告说明需逐项解释各检查工具的用途和结果含义。opencode 网关要求所有模型请求携带 opencode 专属头：`User-Agent: opencode`、`x-opencode-session`、`x-opencode-request`、`x-opencode-client`、`x-opencode-project`。若输出允许附带改动说明，断言和指标只评估改写正文；报告工具下载完整审计包，包括运行日志、目标包用例、adapter 和完整性锁，并同时支持 release 与单次 target 检查。
 
 ## 怎么触发
 
