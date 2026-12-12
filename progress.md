@@ -397,3 +397,10 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 本地/远端入口 Skill 的 DeepEval `default_headers` 与 Promptfoo judge `headers` 示例同步；方案文档 judge 示例补 `headers` 并升 v2.16；`evals/garak/rest_config.json` 补 opencode 头。
 - 新增 `ci/test_gateway_headers.py`，更新 `ci/test_gateway_probe.py` 期望；本地版 0.24.9 / 远端版 0.27.9（sourceVersion 0.24.9）。
 - 验证：Ruff 通过；`pytest ci/` 52 passed / 5 skipped。未提交。
+
+## 2026-12-12：入口技能版本自动化
+
+- 新增 `scripts/skill_versions.py`：`--check` 校验 `sourceVersion == 本地 version`，`--sync` 同步，`--bump` 双端 patch +1 并同步。
+- CI 增加 `Skill versions` 步骤；新增 `.githooks/pre-commit`（提交时自动同步版本 + Ruff + pytest）和 `scripts/install_git_hooks.sh`。
+- `AGENTS.md` 记录版本一致性要求，并明确本项目已授权：验证通过后自动同步版本、提交并推送。
+- 新增 `ci/test_skill_versions.py`；`pytest ci/` 53 passed / 5 skipped。

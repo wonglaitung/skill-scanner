@@ -34,6 +34,9 @@ jobs:
       - name: Ruff
         run: ruff check adapters ci evals scripts
 
+      - name: Skill versions
+        run: python scripts/skill_versions.py --check
+
       - name: Pytest
         run: pytest ci/ -q
 

@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -e
+cd "$(git rev-parse --show-toplevel)"
+python scripts/skill_versions.py --sync
+git add assistant/skill-release-guide-remote/SKILL.md assistant/README.md
+python -m ruff check adapters ci evals scripts
+python -m pytest ci/ -q
