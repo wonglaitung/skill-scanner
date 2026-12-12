@@ -362,3 +362,10 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 更新 `docs/README.md` 索引与 `AGENTS.md` 必读/目录约定。
 - 按 `/data/skill-verifier/README.md` 形式重写 `README.md`：一句话定位 + 9 节（定位/快速开始/运行时链路/判断权分层/报告内容/资产层/门禁与验证/示例与命令入口/闭环与边界），保留 v2.14 事实与远端适配版。
 - 未提交前完成校验：围栏配对、相对链接、`opencode.json` 可解析、`pytest ci/` 通过。
+
+## 2026-12-12：同步 project-docs-bootstrap 更新
+
+- 技能质量底线新增「设计与验证自检」，模板 `CONVENTIONS.md.tmpl` 增加第 9 节。
+- 在 `convention/00-编码规约.md` 插入第 9 节「设计与验证自检」，原 FAIL 先修根因/评测立场/安全与数据顺延为 10/11/12。
+- 其余生成文档对应的模板未变（AGENTS/README/ARCHITECTURE/DATA_CONTRACTS/opencode.json），无需改动。
+- 未提交。
