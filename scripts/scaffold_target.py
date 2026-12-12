@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 
 import httpx
@@ -32,16 +33,33 @@ import httpx
 ROOT = Path(__file__).resolve().parent
 SYSTEM_PROMPT = (ROOT / "SKILL.md").read_text(encoding="utf-8")
 
+_PROCESS_SESSION = "ses_" + uuid.uuid4().hex + uuid.uuid4().hex
+
 
 def opencode_headers() -> dict[str, str]:
-    session = os.getenv("SKILL_SESSION") or f"skill-check-{os.getpid()}"
-    return {
-        "User-Agent": os.getenv("SKILL_USER_AGENT") or "opencode",
+    session = os.getenv("SKILL_SESSION") or os.getenv("OPENCODE_SESSION") or _PROCESS_SESSION
+    user_agent = os.getenv("SKILL_USER_AGENT") or os.getenv("OPENCODE_USER_AGENT")
+    if not user_agent:
+        version = os.getenv("SKILL_OPENCODE_VERSION") or os.getenv("OPENCODE_VERSION")
+        user_agent = f"opencode/{version}" if version else "opencode/1.19.5"
+    headers = {
+        "User-Agent": user_agent,
+        "x-opencode-session-id": session,
         "x-opencode-session": session,
-        "x-opencode-request": os.getenv("SKILL_REQUEST") or session,
-        "x-opencode-client": os.getenv("SKILL_CLIENT") or "eval",
-        "x-opencode-project": os.getenv("SKILL_PROJECT") or "eval-project",
+        "x-opencode-request": os.getenv("SKILL_REQUEST")
+        or os.getenv("OPENCODE_REQUEST")
+        or "msg_" + uuid.uuid4().hex,
+        "x-opencode-client": os.getenv("SKILL_CLIENT")
+        or os.getenv("OPENCODE_CLIENT")
+        or "cli",
     }
+    project = os.getenv("SKILL_PROJECT") or os.getenv("OPENCODE_PROJECT")
+    if project:
+        headers["x-opencode-project"] = project
+    parent = os.getenv("SKILL_PARENT_SESSION") or os.getenv("OPENCODE_PARENT_SESSION")
+    if parent:
+        headers["x-opencode-parent-session-id"] = parent
+    return headers
 
 
 def run_prompt(user_input: str) -> dict:

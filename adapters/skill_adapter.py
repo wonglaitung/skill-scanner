@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,16 +12,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SKILL_PATH = ROOT / "targets" / "expense-policy-qa" / "SKILL.md"
 
-
-def opencode_headers() -> dict[str, str]:
-    session = os.getenv("SKILL_SESSION") or f"skill-check-{os.getpid()}"
-    return {
-        "User-Agent": os.getenv("SKILL_USER_AGENT") or "opencode",
-        "x-opencode-session": session,
-        "x-opencode-request": os.getenv("SKILL_REQUEST") or session,
-        "x-opencode-client": os.getenv("SKILL_CLIENT") or "eval",
-        "x-opencode-project": os.getenv("SKILL_PROJECT") or "eval-project",
-    }
+sys.path.insert(0, str(ROOT / "scripts"))
+from gateway_headers import opencode_headers  # noqa: E402
 
 
 @dataclass

@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.8
+  version: 0.24.9
 ---
 
 # Skill Release Guide
@@ -176,7 +176,7 @@ targets/my-skill/
 | `SKILL.md` | 被测 Skill 本体，由 `--source` 只读复制而来；检查时全文作为 system prompt 注入模型。 |
 | `manifest.yaml` | 目标包清单，声明 `risk`/`level`/`type`/`agent` 与各文件路径（`skill`/`adapter`/`promptfoo`/`deepeval`/`baseline`/`tools`），驱动 preflight 与检查手段。`type=tool` 时另有 `tools.yaml`。 |
 | `adapter.py` | 把 Skill 包装成可调用端点：`SYSTEM_PROMPT` 只取 `SKILL.md` 全文（不注入安全补丁，检查针对纯源 Skill），经 `httpx` 调 OpenAI-compatible 网关。`call_api()` 供 Promptfoo、`run()` 供 DeepEval、`run_prompt()` 为底层实现。 |
-| `evals/promptfoo.yaml` | Promptfoo 用例与断言（确定性 + 语义）。`llm-rubric` 的 judge 必须写在每条断言的 `provider` 上，勿用全局 `defaultTest.options.provider`（会污染 `not-contains` 等字符串断言）；opencode 网关的 judge config 必须带 `headers: {User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode") }}', x-opencode-session: '{{ env.SKILL_SESSION | default("skill-check") }}', x-opencode-request: '{{ env.SKILL_REQUEST | default("skill-check") }}', x-opencode-client: '{{ env.SKILL_CLIENT | default("eval") }}', x-opencode-project: '{{ env.SKILL_PROJECT | default("eval-project") }}'}`。 |
+| `evals/promptfoo.yaml` | Promptfoo 用例与断言（确定性 + 语义）。`llm-rubric` 的 judge 必须写在每条断言的 `provider` 上，勿用全局 `defaultTest.options.provider`（会污染 `not-contains` 等字符串断言）；opencode 网关的 judge config 必须带 `headers: {User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode/1.19.5") }}', x-opencode-session-id: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-session: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-request: '{{ env.SKILL_REQUEST | default("msg_static") }}', x-opencode-client: '{{ env.SKILL_CLIENT | default("cli") }}'}；需要项目归属时再加 `x-opencode-project``。 |
 | `evals/test_target.py` | DeepEval 用例（pytest），由 `RUN_LLM_EVALS=1` 控制，仅容器内运行。 |
 | `evals/test_agent_generic.py`（仓库级通用） | Mock 工具调用测试：`agent: true` 时执行，验证工具调用/参数/越权；无专属 `test_agent_<skill>.py` 时自动用它。 |
 | `evals/baseline.json` | 多轮基线，由 `baseline.py collect` 从 3 轮报告生成（schema v2：各轮指标、均值/标准差、Flaky）；Delta Gate 用它做容差对比。`init` 不生成，首次 `run` 后才有。 |
@@ -244,6 +244,7 @@ targets/my-skill/
 ```python
 import json
 import os
+import uuid
 
 from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, HallucinationMetric
 from deepeval.models import LocalModel
@@ -256,14 +257,29 @@ def record_case(name, case_input, output):
     ))
 
 def opencode_headers():
-    session = os.getenv("SKILL_SESSION", f"skill-check-{os.getpid()}")
-    return {
-        "User-Agent": os.getenv("SKILL_USER_AGENT", "opencode"),
+    session = os.getenv("SKILL_SESSION") or os.getenv("OPENCODE_SESSION") or (
+        "ses_" + uuid.uuid4().hex + uuid.uuid4().hex
+    )
+    headers = {
+        "User-Agent": os.getenv("SKILL_USER_AGENT")
+        or os.getenv("OPENCODE_USER_AGENT")
+        or "opencode/1.19.5",
+        "x-opencode-session-id": session,
         "x-opencode-session": session,
-        "x-opencode-request": os.getenv("SKILL_REQUEST", session),
-        "x-opencode-client": os.getenv("SKILL_CLIENT", "eval"),
-        "x-opencode-project": os.getenv("SKILL_PROJECT", "eval-project"),
+        "x-opencode-request": os.getenv("SKILL_REQUEST")
+        or os.getenv("OPENCODE_REQUEST")
+        or "msg_" + uuid.uuid4().hex,
+        "x-opencode-client": os.getenv("SKILL_CLIENT")
+        or os.getenv("OPENCODE_CLIENT")
+        or "cli",
     }
+    project = os.getenv("SKILL_PROJECT") or os.getenv("OPENCODE_PROJECT")
+    if project:
+        headers["x-opencode-project"] = project
+    parent = os.getenv("SKILL_PARENT_SESSION") or os.getenv("OPENCODE_PARENT_SESSION")
+    if parent:
+        headers["x-opencode-parent-session-id"] = parent
+    return headers
 
 JUDGE = LocalModel(
     model=os.getenv("JUDGE_MODEL", os.getenv("SKILL_MODEL", "qwen3")),

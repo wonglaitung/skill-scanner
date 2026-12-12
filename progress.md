@@ -389,3 +389,11 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 本地版 `0.24.7` → `0.24.8`；远端适配版 `0.27.7` → `0.27.8`，`sourceVersion` 同步为 `0.24.8`。
 - `assistant/README.md` 当前版本说明同步；`AGENTS.md` 方案主文档引用由 v2.14 修正为实际的 v2.15。
 - 未提交。
+
+## 2026-12-12：补齐 opencode UA/头模拟
+
+- 网关头按 opencode 1.19.5 实际实现对齐：`User-Agent: opencode/<version>`、`x-opencode-session-id`/`x-opencode-session`（`ses_`）、`x-opencode-request`（每请求 `msg_`）、`x-opencode-client`（默认 `cli`）、可选 `x-opencode-project` / `x-opencode-parent-session-id`。
+- `scripts/gateway_headers.py` 统一实现并支持 `OPENCODE_*` 回退；`adapters/skill_adapter.py` 改为复用它；`scripts/scaffold_target.py` 生成的 adapter 模板同步新头。
+- 本地/远端入口 Skill 的 DeepEval `default_headers` 与 Promptfoo judge `headers` 示例同步；方案文档 judge 示例补 `headers` 并升 v2.16；`evals/garak/rest_config.json` 补 opencode 头。
+- 新增 `ci/test_gateway_headers.py`，更新 `ci/test_gateway_probe.py` 期望；本地版 0.24.9 / 远端版 0.27.9（sourceVersion 0.24.9）。
+- 验证：Ruff 通过；`pytest ci/` 52 passed / 5 skipped。未提交。

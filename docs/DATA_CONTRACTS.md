@@ -126,6 +126,11 @@
 - 默认超时 `SKILL_MANUAL_TIMEOUT=7200`、`SKILL_GARAK_TIMEOUT=7200`。
 - DeepEval 指标判据 `score >= 0.7`；`FaithfulnessMetric` 需 `retrieval_context` 且
   `penalize_ambiguous_claims=True`，`HallucinationMetric` 需 `context`。
+- opencode 网关头（`scripts/gateway_headers.py`）：`SKILL_SESSION`（`ses_` 前缀）、
+  `SKILL_REQUEST`（每条请求唯一 `msg_` 前缀）、`SKILL_CLIENT`（默认 `cli`）、
+  `SKILL_PROJECT`（可选）、`SKILL_USER_AGENT`（默认 `opencode/1.19.5`，可用
+  `SKILL_OPENCODE_VERSION` 生成 `opencode/<version>`）。`SKILL_SESSION` 由
+  `scripts/check_in_docker.sh` 统一注入，容器内各子进程共享同一会话。
 - 校验入口：`ci/validate_skill.py`（pydantic）、`scripts/preflight.py`（必填字段与最低矩阵）、
   JSON 解析、`pytest ci/ -q`。
 

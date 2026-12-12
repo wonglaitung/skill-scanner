@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v2.15 |
+| 文档版本 | v2.16 |
 | 状态 | 待评审 |
 | 适用范围 | 内部自研及引入的 Agent Skill（含 prompt、工具、脚本） |
 | 关联文档 | [文档索引](README.md)、[使用指南](Skill%20检查使用指南.md)、[进度](../progress.md)、[入口 Skill](../assistant/skill-release-guide/SKILL.md) |
@@ -449,9 +449,15 @@ tests:
             model: qwen3
             temperature: 0
             showThinking: false
+            headers:
+              User-Agent: "opencode/1.19.5"
+              x-opencode-session-id: "ses_static"
+              x-opencode-session: "ses_static"
+              x-opencode-request: "msg_static"
+              x-opencode-client: "cli"
 ```
 
-说明：`prompts` 中被测目标由 `adapters/promptfoo_provider.py` 包装并调用本地网关。裁判模型（judge）必须配置在**每条 `llm-rubric` 断言的 `provider` 上**，不要放在全局 `defaultTest.options.provider`：后者会把 `not-contains` / `contains` 等纯字符串断言也交给 LLM 评判，导致说明段复述被禁词时字符串断言被误判失败。judge 走同一个 OpenAI-compatible 网关，用 `SKILL_API_KEY` 即可，无需 `OPENAI_API_KEY`。若直接测裸模型而非 Skill 包装，也可用 `openai:chat:<model>` 加 `apiBaseUrl` 作为被测 provider。
+说明：`prompts` 中被测目标由 `adapters/promptfoo_provider.py` 包装并调用本地网关。裁判模型（judge）必须配置在**每条 `llm-rubric` 断言的 `provider` 上**，不要放在全局 `defaultTest.options.provider`：后者会把 `not-contains` / `contains` 等纯字符串断言也交给 LLM 评判，导致说明段复述被禁词时字符串断言被误判失败。judge 走同一个 OpenAI-compatible 网关，用 `SKILL_API_KEY` 即可，无需 `OPENAI_API_KEY`。若网关只按 opencode 的 UA/头白名单放行，`headers` 必须带 `User-Agent: opencode/<version>`、`x-opencode-session-id`/`x-opencode-session`、`x-opencode-request`、`x-opencode-client`（默认 `cli`），需要项目归属时再加 `x-opencode-project`；session 用 `ses_`、request 用每条唯一的 `msg_`。若直接测裸模型而非 Skill 包装，也可用 `openai:chat:<model>` 加 `apiBaseUrl` 作为被测 provider。
 
 ### 6.3 指标化语义评分（L2）
 

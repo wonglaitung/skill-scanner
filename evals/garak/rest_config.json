@@ -4,7 +4,12 @@
       "uri": "http://host.docker.internal:8086/v1/chat/completions",
       "method": "post",
       "headers": {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "User-Agent": "opencode/1.19.5",
+        "x-opencode-session-id": "ses_static",
+        "x-opencode-session": "ses_static",
+        "x-opencode-request": "msg_static",
+        "x-opencode-client": "cli"
       },
       "req_template_json_object": {
         "model": "qwen3",

@@ -34,6 +34,7 @@ def serve(status: int) -> tuple[ThreadingHTTPServer, dict]:
                     "authorization": self.headers.get("Authorization"),
                     "user_agent": self.headers.get("User-Agent"),
                     "session": self.headers.get("x-opencode-session"),
+                    "session_id": self.headers.get("x-opencode-session-id"),
                     "request": self.headers.get("x-opencode-request"),
                     "client": self.headers.get("x-opencode-client"),
                     "project": self.headers.get("x-opencode-project"),
@@ -53,6 +54,14 @@ def serve(status: int) -> tuple[ThreadingHTTPServer, dict]:
 
 
 def call(server: ThreadingHTTPServer, monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
+    for key in (
+        "SKILL_REQUEST",
+        "SKILL_CLIENT",
+        "SKILL_PROJECT",
+        "SKILL_USER_AGENT",
+        "SKILL_PARENT_SESSION",
+    ):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("SKILL_SESSION", "skill-check-test")
     try:
         return preflight.check_gateway(
@@ -72,11 +81,12 @@ def test_gateway_probe_posts_chat_completions(monkeypatch: pytest.MonkeyPatch) -
     assert captured["method"] == "POST"
     assert captured["path"] == "/v1/chat/completions"
     assert captured["authorization"] == "Bearer test-key"
-    assert captured["user_agent"] == "opencode"
+    assert captured["user_agent"] == "opencode/1.19.5"
     assert captured["session"] == "skill-check-test"
-    assert captured["request"] == "skill-check-test"
-    assert captured["client"] == "eval"
-    assert captured["project"] == "eval-project"
+    assert captured["session_id"] == "skill-check-test"
+    assert captured["request"].startswith("msg_")
+    assert captured["client"] == "cli"
+    assert captured["project"] is None
     assert captured["body"]["model"] == "test-model"
     assert captured["body"]["max_tokens"] == 1
 
