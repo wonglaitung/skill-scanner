@@ -404,3 +404,8 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - CI 增加 `Skill versions` 步骤；新增 `.githooks/pre-commit`（提交时自动同步版本 + Ruff + pytest）和 `scripts/install_git_hooks.sh`。
 - `AGENTS.md` 记录版本一致性要求，并明确本项目已授权：验证通过后自动同步版本、提交并推送。
 - 新增 `ci/test_skill_versions.py`；`pytest ci/` 53 passed / 5 skipped。
+
+## 2026-12-12：远端适配同步技能
+
+- 新增 `.opencode/skills/remote-adapt-sync/SKILL.md`，手工触发：同步本地/远端共享语义、对齐 sourceVersion、跑版本/Ruff/pytest、按需提示刷新 /data/opencode 快照。
+- 明确远端专属写法和禁止项，避免整份复制本地 Bash/Docker 流程。
