@@ -123,7 +123,7 @@ Skill = **人/AI 在环的 SOP**，不是自动执行器。两条旅程：**首�
 | [`scripts/release_assistant.py`](scripts/release_assistant.py) | 怎么编排 | init/check/run → baseline → Gate → L3 → summary | 改步骤同步 `docs/DATA_CONTRACTS.md` |
 | [`scripts/manual_check.py`](scripts/manual_check.py) | 单轮查什么 | 结构/锁/审计/Semgrep/供应链/Promptfoo/DeepEval | 改指标同步基线与指南 |
 | [`scripts/baseline.py`](scripts/baseline.py) | 怎么算稳 | 多轮采集、趋势、Flaky、容差 diff、Delta Gate | 改阈值同步方案文档 |
-| [`adapters/`](adapters/) | 怎么执行 | prompt/script/tool 适配、harness Agent、安全提示词、沙箱 | 新增类型时接线 `manual_check` |
+| [`adapters/`](adapters/) | 怎么执行 | prompt/script/tool 适配、harness Agent、Mock 工具、沙箱 | 新增类型时接线 `manual_check` |
 | [`evals/`](evals/) | 用例与探针 | Promptfoo/DeepEval 用例、Garak 探针、基线、Judge 校准 | 改 schema 同步 `DATA_CONTRACTS.md` |
 | [`adapters/sandbox/Dockerfile.checks`](adapters/sandbox/Dockerfile.checks) | 依赖锁在哪 | Python 3.12、Node 22、Promptfoo/Ruff/DeepEval/Semgrep/Garak/gitleaks/Trivy、harness SDK | 升级后重建镜像并重跑基线 |
 
