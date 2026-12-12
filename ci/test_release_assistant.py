@@ -149,3 +149,15 @@ def test_detect_template_warnings(tmp_path: Path) -> None:
     )
     warnings = detect_template_warnings(tmp_path / "targets", "demo-skill")
     assert len(warnings) == 2
+
+
+def test_detect_template_warnings_flags_placeholder_owner(tmp_path: Path) -> None:
+    target = tmp_path / "targets" / "demo-skill"
+    target.mkdir(parents=True)
+    (target / "manifest.yaml").write_text(
+        "name: demo-skill\nowner: TODO\nrisk: S2\ntype: prompt\nlevel: L2\n"
+        "agent: false\nskill: SKILL.md\n",
+        encoding="utf-8",
+    )
+    warnings = detect_template_warnings(tmp_path / "targets", "demo-skill")
+    assert any("Owner" in item for item in warnings)

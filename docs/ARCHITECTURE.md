@@ -20,13 +20,14 @@ scripts/check_in_docker.sh        宿主机唯一入口：构建/启动 skill-ch
        ├─ scripts/manual_check.py      单轮检查：结构/锁/审计/Semgrep/供应链/Promptfoo/DeepEval
        ├─ scripts/baseline.py          多轮采集、趋势、Flaky、容差 diff、Delta Gate
        ├─ scripts/garak_summary.py     L3 Garak JSONL 汇总为 triage
-       └─ scripts/skill_lock.py        目标包 SHA256 完整性锁
+       ├─ scripts/skill_lock.py        目标包 SHA256 完整性锁
+       ├─ scripts/skill_meta.py        SKILL.md frontmatter 解析（共享）
+       └─ scripts/finding_rules.py     失败分类/级别/建议（共享）
 adapters/                         执行与评测适配层
   ├─ skill_adapter.py             Promptfoo/DeepEval 通用入口（prompt/script）
   ├─ harness_agent.py             Agent 模式适配（复用 wonglaitung/harness）
   ├─ harness_tools.py             按 manifest/SKILL.md 声明构建 Mock 工具集
   ├─ promptfoo_provider.py        Promptfoo provider
-  ├─ safety_prompt.py             全局安全边界提示词
   └─ sandbox/                     Dockerfile.checks、脚本沙箱、模型端点沙箱、逃逸检查
 ci/                                结构校验、静态检查脚本与单元测试（pytest ci/）
 evals/                             评测用例、Garak 探针、基线、Judge 校准

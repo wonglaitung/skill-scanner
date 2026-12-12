@@ -12,6 +12,7 @@ import httpx
 import yaml
 
 from gateway_headers import opencode_headers
+from skill_meta import split_frontmatter
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = ROOT / "targets"
@@ -82,14 +83,7 @@ PERMISSION_DENY = re.compile(
 
 
 def parse_skill(path: Path) -> tuple[dict, str]:
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("---"):
-        raise ValueError("SKILL.md must start with YAML frontmatter")
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        raise ValueError("SKILL.md frontmatter is not terminated")
-    frontmatter = yaml.safe_load(parts[1]) or {}
-    return frontmatter, parts[2]
+    return split_frontmatter(path.read_text(encoding="utf-8"))
 
 
 def audit_text(skill: str, frontmatter: dict, body: str) -> dict:

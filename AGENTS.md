@@ -168,7 +168,7 @@ python scripts/sign_skills.py verify --public evals/keys/public.pem
 
 ## 验证要求
 
-- 现有 pytest 测试（44 passed, 8 skipped）；新增代码后必须实际运行，不要只写结论。
+- 现有 pytest 测试（`pytest ci/ -q`：50 passed, 5 skipped）；新增代码后必须实际运行，不要只写结论。
 - 新增代码后必须运行 Ruff，并在可用时运行 pytest。
 - 修改评测配置后必须实际运行 Promptfoo/DeepEval，保留报告。
 - 修改文档后检查 Mermaid 代码块与 Markdown 代码围栏是否配对。

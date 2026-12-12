@@ -9,6 +9,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_meta import parse_frontmatter  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 
 PROMPT_ADAPTER_TEMPLATE = '''# adapter.py — 被测 Skill 的执行适配层
@@ -75,16 +78,6 @@ def call_api(prompt: str, options: dict, context: dict) -> dict:
 def run(user_input: str) -> dict:
     return run_prompt(user_input)
 '''
-
-
-def parse_frontmatter(path: Path) -> dict:
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("---"):
-        raise ValueError("SKILL.md must start with YAML frontmatter")
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        raise ValueError("SKILL.md frontmatter is not terminated")
-    return yaml.safe_load(parts[1]) or {}
 
 
 def adapter_template(kind: str) -> str:

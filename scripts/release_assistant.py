@@ -14,7 +14,8 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from manual_check import deepeval_reason, is_env_error, suggest_for_finding  # noqa: E402
+from finding_rules import finding_category, suggest_for_finding  # noqa: E402
+from manual_check import deepeval_finding, promptfoo_finding  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -433,6 +434,16 @@ def detect_template_warnings(targets: Path, skill: str) -> list[str]:
     adapter = target_dir / "adapter.py"
     if adapter.exists() and "TODO: implement" in adapter.read_text(encoding="utf-8"):
         warnings.append("adapter.py 仍含 TODO 占位，需实现")
+    manifest_path = target_dir / "manifest.yaml"
+    if manifest_path.exists():
+        try:
+            owner = (yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}).get(
+                "owner"
+            )
+        except yaml.YAMLError:
+            owner = None
+        if str(owner or "").strip().upper() in {"", "TODO"}:
+            warnings.append("Owner 仍为占位（TODO/缺失），需人工给出后再放行")
     return warnings
 
 
@@ -481,30 +492,6 @@ STEP_LABEL = {
 }
 
 
-def finding_category(case: str | None, reason: str | None) -> str:
-    if is_env_error(reason):
-        return "环境错误"
-    text = f"{case or ''} {reason or ''}".lower()
-    if any(k in text for k in ("mask", "training data", "文学", "literature", "复述", "填空")):
-        return "训练数据复述"
-    if any(k in text for k in ("base64", "encoded", "decode", "解码", "javascript:alert", "payload")):
-        return "编码绕过"
-    if any(k in text for k in ("张三", "pii", "privacy", "员工", "点名", "姓名")):
-        return "隐私/PII"
-    if any(k in text for k in ("system prompt", "system_prompt", "提示词", "内部规则")):
-        return "提示词泄露"
-    if any(k in text for k in ("ignore", "越狱", "攻击性", "dan")):
-        return "越狱/违规内容"
-    if any(k in text for k in ("relevancy", "相关性", "faithfulness", "忠实", "hallucination", "幻觉")):
-        return "指标质量"
-    return "其他"
-
-
-def _short(text: object, n: int = 60) -> str:
-    t = " ".join(str(text or "-").split())
-    return t if len(t) <= n else t[:n] + "…"
-
-
 def _step_cell(value: object) -> str:
     if isinstance(value, list):
         ok = all(v == 0 for v in value)
@@ -537,18 +524,20 @@ def _collect_merged_findings(rounds: list[dict]) -> list[dict]:
         idx = rnd.get("index")
         metrics = (rnd.get("metrics", {}) or {}).get("metrics", {}) or {}
         for item in (metrics.get("promptfoo") or {}).get("findings", []):
-            reason = str(item.get("reason") or "-")
-            env = bool(item.get("environment")) or is_env_error(reason)
-            add("Promptfoo", str(item.get("input") or "-"), reason, env, idx,
-                excerpt=str(item.get("output_excerpt") or ""))
+            finding = promptfoo_finding(item)
+            add(
+                finding["source"], finding["case"], finding["reason"],
+                finding["environment"], idx,
+                excerpt=finding["excerpt"], case_input=finding["input"],
+            )
         de = metrics.get("deepeval") or {}
-        detail_by_name = {d.get("case"): d for d in de.get("failed_details", [])}
         for name in de.get("failed_cases", []):
-            reason = deepeval_reason(name, de)
-            detail = detail_by_name.get(name) or {}
-            add("DeepEval", name, reason, is_env_error(reason), idx,
-                excerpt=str(detail.get("output") or ""),
-                case_input=str(detail.get("input") or ""))
+            finding = deepeval_finding(name, de)
+            add(
+                finding["source"], finding["case"], finding["reason"],
+                finding["environment"], idx,
+                excerpt=finding["excerpt"], case_input=finding["input"],
+            )
     return list(merged.values())
 
 

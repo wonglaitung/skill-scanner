@@ -369,3 +369,17 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 在 `convention/00-编码规约.md` 插入第 9 节「设计与验证自检」，原 FAIL 先修根因/评测立场/安全与数据顺延为 10/11/12。
 - 其余生成文档对应的模板未变（AGENTS/README/ARCHITECTURE/DATA_CONTRACTS/opencode.json），无需改动。
 - 未提交。
+
+## 2026-12-12：按最新编码规约审计实现
+
+- 已修正：`docs/ARCHITECTURE.md` 删除已移除的 `safety_prompt.py`；`README.md` adapters 描述改为「Mock 工具」；`AGENTS.md` 测试计数更新为 47 passed / 5 skipped；删除 `release_assistant._short()` 死代码。
+- 合规确认：纯源检查（无 safety 拼接/输入护栏）、无 split/transform 绕过断言、无真实密钥、脚本不自动 git 提交。
+- 待决策：frontmatter 解析 6 处重复；`suggest_for_finding` 与 `finding_category` 关键词分叉；findings 组装两处重复；`init --owner` 默认 `TODO` 无警告（Owner 需人工给出）。
+
+## 2026-12-12：按规约重构去重（规则 5/8）
+
+- 新增 `scripts/skill_meta.py`：统一 SKILL.md frontmatter 解析；`preflight`、`capability_audit`、`prompt_audit`、`scaffold_target`、`manual_check`、`ci/validate_skill` 改为复用它（原 6 处重复）。
+- 新增 `scripts/finding_rules.py`：单一分类/级别/建议表；`manual_check.suggest_for_finding` 与 `release_assistant.finding_category` 合并，消除关键词分叉（如 `jailbreak`、`内部规则`）。
+- `manual_check` 新增 `promptfoo_finding`/`deepeval_finding` 与 `deepeval_detail`，`write_report` 与 `release_assistant._collect_merged_findings` 复用，去掉重复组装与重复遍历。
+- `detect_template_warnings` 增加 Owner 为 `TODO`/缺失时的警告（规则 8/9）。
+- 新增 `ci/test_finding_rules.py` 与 owner 占位测试；`pytest ci/ -q` 50 passed / 5 skipped，Ruff 通过。

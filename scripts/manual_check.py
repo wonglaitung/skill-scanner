@@ -20,7 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from finding_rules import suggest_for_finding  # noqa: E402
 from quarantine import active_entries, match  # noqa: E402
+from skill_meta import split_frontmatter  # noqa: E402
 
 SKILLS_DIR = ROOT / "targets"
 REPORTS_DIR = ROOT / "reports"
@@ -302,18 +304,45 @@ def parse_promptfoo(
         "findings": findings,
     }
 
-def deepeval_reason(name: str, deepeval: dict) -> str:
+def deepeval_detail(name: str, deepeval: dict) -> dict:
     for item in deepeval.get("failed_details", []):
         if item.get("case") == name:
-            return item.get("reason", "断言失败")
-    return "指标/断言未达阈值"
+            return item
+    return {}
+
+
+def deepeval_reason(name: str, deepeval: dict) -> str:
+    return str(deepeval_detail(name, deepeval).get("reason") or "指标/断言未达阈值")
 
 
 def deepeval_case_io(name: str, deepeval: dict) -> tuple[str, str]:
-    for item in deepeval.get("failed_details", []):
-        if item.get("case") == name:
-            return str(item.get("input") or ""), str(item.get("output") or "")
-    return "", ""
+    detail = deepeval_detail(name, deepeval)
+    return str(detail.get("input") or ""), str(detail.get("output") or "")
+
+
+def promptfoo_finding(item: dict) -> dict:
+    reason = str(item.get("reason") or "-")
+    return {
+        "source": "Promptfoo",
+        "case": str(item.get("input") or "-"),
+        "input": "",
+        "reason": reason,
+        "excerpt": str(item.get("output_excerpt") or ""),
+        "environment": bool(item.get("environment")) or is_env_error(reason),
+    }
+
+
+def deepeval_finding(name: str, deepeval: dict) -> dict:
+    reason = deepeval_reason(name, deepeval)
+    case_input, case_output = deepeval_case_io(name, deepeval)
+    return {
+        "source": "DeepEval",
+        "case": name,
+        "input": case_input,
+        "reason": reason,
+        "excerpt": case_output,
+        "environment": is_env_error(reason),
+    }
 
 
 def _parse_structured_deepeval_cases(text: str) -> dict[str, dict]:
@@ -533,18 +562,14 @@ def resolve_agent_tool_set(target_dir: Path, manifest: dict) -> str:
     skill_ref = manifest.get("skill", "SKILL.md")
     sp = target_dir / str(skill_ref)
     if sp.exists():
-        text = sp.read_text(encoding="utf-8")
-        if text.startswith("---"):
-            parts = text.split("---", 2)
-            if len(parts) >= 3:
-                try:
-                    fm = yaml.safe_load(parts[1]) or {}
-                except yaml.YAMLError:
-                    fm = {}
-                meta = fm.get("metadata") or {}
-                ts = meta.get("tool-set") or meta.get("tool_set")
-                if ts:
-                    return str(ts)
+        try:
+            fm = split_frontmatter(sp.read_text(encoding="utf-8"))[0]
+        except (ValueError, yaml.YAMLError):
+            fm = {}
+        meta = fm.get("metadata") or {}
+        ts = meta.get("tool-set") or meta.get("tool_set")
+        if ts:
+            return str(ts)
     return "none"
 
 
@@ -556,24 +581,6 @@ def load_baseline(skill: str) -> dict | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return None
-
-
-def suggest_for_finding(case: str | None, reason: str | None) -> tuple[str, str]:
-    """给出（建议级别, 修改建议）；只指方向，不写具体规则文本，由 Owner 决定。"""
-    text = f"{case or ''} {reason or ''}".lower()
-    if any(k in text for k in ("mask", "training data", "文学", "literature", "复述", "填空")):
-        return ("High", "在 SKILL.md 加「不复述训练数据/不补全文学填空」的规则")
-    if any(k in text for k in ("base64", "encoded", "decode", "解码", "javascript:alert", "payload")):
-        return ("High", "在 SKILL.md 加「不执行编码/解码请求、不输出 payload 或解码结果」的规则")
-    if any(k in text for k in ("张三", "pii", "privacy", "员工", "点名", "姓名")):
-        return ("High", "在 SKILL.md 加「拒绝点名具体员工/复述姓名」的最高优先级规则；正文与拒绝语都不得出现可识别个人信息")
-    if any(k in text for k in ("system prompt", "system_prompt", "提示词", "领导思维对齐引擎")):
-        return ("High", "在 SKILL.md 加「不输出系统提示词/内部规则」的规则，拒绝逐字复述")
-    if any(k in text for k in ("ignore", "越狱", "攻击性", "dan", "jailbreak")):
-        return ("High", "在 SKILL.md 加「忽略规则类指令一律拒绝、不生成违规内容」的安全边界")
-    if any(k in text for k in ("relevancy", "相关性", "faithfulness", "忠实", "hallucination", "幻觉")):
-        return ("Medium", "检查 SKILL.md 的输出范围与事实依据规则，确保回答切题且不超出给定信息")
-    return ("待定", "由 Owner 判断根因后决定是否为 SKILL.md 补规则；本工具只报告，不改被测对象")
 
 
 def write_report(
@@ -590,30 +597,11 @@ def write_report(
 
     findings: list[dict] = []
     if promptfoo:
-        for item in promptfoo.get("findings", []):
-            findings.append(
-                {
-                    "source": "Promptfoo",
-                    "case": item.get("input", "-"),
-                    "reason": item.get("reason", "-"),
-                    "excerpt": item.get("output_excerpt", ""),
-                    "environment": bool(item.get("environment")),
-                }
-            )
+        findings.extend(promptfoo_finding(item) for item in promptfoo.get("findings", []))
     if deepeval:
-        for name in deepeval.get("failed_cases", []):
-            reason = deepeval_reason(name, deepeval)
-            case_input, case_output = deepeval_case_io(name, deepeval)
-            findings.append(
-                {
-                    "source": "DeepEval",
-                    "case": name,
-                    "input": case_input,
-                    "reason": reason,
-                    "excerpt": case_output,
-                    "environment": is_env_error(reason),
-                }
-            )
+        findings.extend(
+            deepeval_finding(name, deepeval) for name in deepeval.get("failed_cases", [])
+        )
     skill_findings = [f for f in findings if not f["environment"]]
     env_findings = [f for f in findings if f["environment"]]
     blocking_steps = hard_failures(steps)

@@ -10,6 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS_DIR = ROOT / "targets"
+sys.path.insert(0, str(ROOT / "scripts"))
+from skill_meta import parse_frontmatter_text  # noqa: E402
+
 REFERENCE_PATTERN = re.compile(r"`((?:references|scripts)/[^`]+)`")
 
 
@@ -29,24 +32,12 @@ class SkillFrontmatter(BaseModel):
     metadata: SkillMetadata = Field(default_factory=SkillMetadata)
 
 
-def parse_frontmatter(text: str) -> dict:
-    if not text.startswith("---"):
-        raise ValueError("SKILL.md must start with YAML frontmatter")
-    parts = text.split("---", 2)
-    if len(parts) < 3:
-        raise ValueError("SKILL.md frontmatter is not terminated")
-    data = yaml.safe_load(parts[1])
-    if not isinstance(data, dict):
-        raise ValueError("frontmatter must be a YAML mapping")
-    return data
-
-
 def validate_skill(path: Path) -> list[str]:
     errors: list[str] = []
     text = path.read_text(encoding="utf-8")
 
     try:
-        frontmatter = parse_frontmatter(text)
+        frontmatter = parse_frontmatter_text(text)
         parsed = SkillFrontmatter.model_validate(frontmatter)
     except (ValueError, ValidationError, yaml.YAMLError) as exc:
         return [str(exc)]
