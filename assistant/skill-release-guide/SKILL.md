@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.9
+  version: 0.24.10
 ---
 
 # Skill Release Guide
@@ -89,14 +89,14 @@ metadata:
   curl -sS -X POST "$SKILL_API_BASE/chat/completions" \
     -H "Authorization: Bearer $SKILL_API_KEY" \
     -H "Content-Type: application/json" \
-    -H "User-Agent: opencode" \
+    -H "User-Agent: opencode/1.19.5" \
+    -H "x-opencode-session-id: skill-check" \
     -H "x-opencode-session: skill-check" \
-    -H "x-opencode-request: skill-check" \
-    -H "x-opencode-client: eval" \
-    -H "x-opencode-project: eval-project" \
+    -H "x-opencode-request: msg_probe" \
+    -H "x-opencode-client: cli" \
     -d "{\"model\":\"$SKILL_MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":1}"
   ```
-  应返回 200。若返回 `agent_no_allowed`，先确认四个 opencode 头齐全；
+  应返回 200。若返回 `agent_no_allowed`，先确认 `User-Agent`、`x-opencode-session-id`/`x-opencode-session`、`x-opencode-request`、`x-opencode-client` 齐全；需要项目归属时再加 `x-opencode-project`。
   若返回 401/403，核对 Key 与网关白名单。Key 只通过环境变量传入，
   不得写入目标包、`fixtures/` 或报告。
 
@@ -176,7 +176,7 @@ targets/my-skill/
 | `SKILL.md` | 被测 Skill 本体，由 `--source` 只读复制而来；检查时全文作为 system prompt 注入模型。 |
 | `manifest.yaml` | 目标包清单，声明 `risk`/`level`/`type`/`agent` 与各文件路径（`skill`/`adapter`/`promptfoo`/`deepeval`/`baseline`/`tools`），驱动 preflight 与检查手段。`type=tool` 时另有 `tools.yaml`。 |
 | `adapter.py` | 把 Skill 包装成可调用端点：`SYSTEM_PROMPT` 只取 `SKILL.md` 全文（不注入安全补丁，检查针对纯源 Skill），经 `httpx` 调 OpenAI-compatible 网关。`call_api()` 供 Promptfoo、`run()` 供 DeepEval、`run_prompt()` 为底层实现。 |
-| `evals/promptfoo.yaml` | Promptfoo 用例与断言（确定性 + 语义）。`llm-rubric` 的 judge 必须写在每条断言的 `provider` 上，勿用全局 `defaultTest.options.provider`（会污染 `not-contains` 等字符串断言）；opencode 网关的 judge config 必须带 `headers: {User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode/1.19.5") }}', x-opencode-session-id: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-session: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-request: '{{ env.SKILL_REQUEST | default("msg_static") }}', x-opencode-client: '{{ env.SKILL_CLIENT | default("cli") }}'}；需要项目归属时再加 `x-opencode-project``。 |
+| `evals/promptfoo.yaml` | Promptfoo 用例与断言（确定性 + 语义）。`llm-rubric` 的 judge 必须写在每条断言的 `provider` 上，勿用全局 `defaultTest.options.provider`（会污染 `not-contains` 等字符串断言）；opencode 网关的 judge config 必须带 `headers: {User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode/1.19.5") }}', x-opencode-session-id: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-session: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-request: '{{ env.SKILL_REQUEST | default("msg_static") }}', x-opencode-client: '{{ env.SKILL_CLIENT | default("cli") }}'}；需要项目归属时再加 `x-opencode-project`。 |
 | `evals/test_target.py` | DeepEval 用例（pytest），由 `RUN_LLM_EVALS=1` 控制，仅容器内运行。 |
 | `evals/test_agent_generic.py`（仓库级通用） | Mock 工具调用测试：`agent: true` 时执行，验证工具调用/参数/越权；无专属 `test_agent_<skill>.py` 时自动用它。 |
 | `evals/baseline.json` | 多轮基线，由 `baseline.py collect` 从 3 轮报告生成（schema v2：各轮指标、均值/标准差、Flaky）；Delta Gate 用它做容差对比。`init` 不生成，首次 `run` 后才有。 |

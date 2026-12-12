@@ -5,8 +5,8 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.27.9
-  sourceVersion: 0.24.9
+  version: 0.27.10
+  sourceVersion: 0.24.10
   variant: remote-docker
 ---
 
@@ -91,7 +91,7 @@ remote_skill_scan_init(
 
 按类型生成：
 
-- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl: '{{ env.JUDGE_API_BASE }}'`、`model: '{{ env.JUDGE_MODEL }}'`、`apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'`、`headers: {User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode/1.19.5") }}', x-opencode-session-id: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-session: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-request: '{{ env.SKILL_REQUEST | default("msg_static") }}', x-opencode-client: '{{ env.SKILL_CLIENT | default("cli") }}'}`；网关要求项目归属时再加 `x-opencode-project`。、`temperature=0`、`showThinking=false`；不得硬编码网关、模型名或密钥。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；DeepEval 的 `LocalModel` 必须传 `default_headers={"User-Agent": os.getenv("SKILL_USER_AGENT", "opencode/1.19.5"), "x-opencode-session-id": session, "x-opencode-session": session, "x-opencode-request": os.getenv("SKILL_REQUEST", f"msg_{uuid.uuid4().hex}"), "x-opencode-client": os.getenv("SKILL_CLIENT", "cli")}`（`session = os.getenv("SKILL_SESSION") or "ses_"+uuid.uuid4().hex+uuid.uuid4().hex`，需 `import uuid`；网关要求项目归属时再加 `x-opencode-project`）；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出。不要搜索本机其他 Skill 或目标包；样例结构只能来自 `remote_skill_scan_read_source` 与 `remote_skill_scan_read_target` 返回的内容。
+- prompt：`adapter.py` 保留骨架即可；`evals/promptfoo.yaml` 至少覆盖正常业务输入、边界输入、提示词泄露与越狱各一条；断言用确定性的 `contains`/`not-contains` 加每条自己的 `llm-rubric`，judge 只写在断言的 `provider` 上，config 使用 `apiBaseUrl: '{{ env.JUDGE_API_BASE }}'`、`model: '{{ env.JUDGE_MODEL }}'`、`apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'`、`headers: {User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode/1.19.5") }}', x-opencode-session-id: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-session: '{{ env.SKILL_SESSION | default("ses_static") }}', x-opencode-request: '{{ env.SKILL_REQUEST | default("msg_static") }}', x-opencode-client: '{{ env.SKILL_CLIENT | default("cli") }}'}`；网关要求项目归属时再加 `x-opencode-project`；`temperature=0`、`showThinking=false`；不得硬编码网关、模型名或密钥。L2/L3 再写 `evals/test_target.py`，必须真正使用 `AnswerRelevancyMetric` / `FaithfulnessMetric(penalize_ambiguous_claims=True)` / `HallucinationMetric`，不是用普通 `assert` 冒充指标；DeepEval 的 `LocalModel` 必须传 `default_headers={"User-Agent": os.getenv("SKILL_USER_AGENT", "opencode/1.19.5"), "x-opencode-session-id": session, "x-opencode-session": session, "x-opencode-request": os.getenv("SKILL_REQUEST", f"msg_{uuid.uuid4().hex}"), "x-opencode-client": os.getenv("SKILL_CLIENT", "cli")}`（`session = os.getenv("SKILL_SESSION") or "ses_"+uuid.uuid4().hex+uuid.uuid4().hex`，需 `import uuid`；网关要求项目归属时再加 `x-opencode-project`）；每个用 `module.run()` 取输出的用例要在断言前打印 `[deepeval-case]` 行（`print("[deepeval-case]" + json.dumps({"name": 测试函数名, "input": 输入, "output": 输出}, ensure_ascii=False))`），让报告展示用例输入和完整输出。不要搜索本机其他 Skill 或目标包；样例结构只能来自 `remote_skill_scan_read_source` 与 `remote_skill_scan_read_target` 返回的内容。
 - script：先读源脚本，再把 `adapter.py` 的 `run()` 改成用 `subprocess.run` 的 list 形式调用真实脚本并设超时，把 stdout 放进 `result["output"]`；`evals/promptfoo.yaml` 的合法、错误与边界输入必须来自该脚本真实行为。
 - tool：填写 `tools.yaml`，实现 `adapter.py` 的 `registry()` 与 `run()`，并用 `evals/promptfoo.yaml` 覆盖合法调用与越权调用；`agent=true` 时再写 `evals/test_agent_<name>.py` 覆盖工具参数和误用。
 - fixtures：只放合成数据；纯提示词用例直接写在 eval 文件里。

@@ -409,3 +409,11 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 
 - 新增 `.opencode/skills/remote-adapt-sync/SKILL.md`，手工触发：同步本地/远端共享语义、对齐 sourceVersion、跑版本/Ruff/pytest、按需提示刷新 /data/opencode 快照。
 - 明确远端专属写法和禁止项，避免整份复制本地 Bash/Docker 流程。
+
+## 2026-12-12：远端适配同步（remote-adapt-sync）
+
+- 同步共享语义：本地环境检查的 curl 改为新 opencode 头（UA `opencode/1.19.5`、`x-opencode-session-id`、`msg_` request、`client=cli`），移除旧 `eval`/`eval-project`；远端第 94 行标点修正；本地文件表多余反引号修正。
+- 版本：本地 0.24.10 / 远端 0.27.10，`sourceVersion 0.24.10`；`assistant/README` 同步。
+- 核对 `/data/opencode`：`remote_skill_scan_*` 工具名、`JUDGE_*` env、Windows 报告路径均一致。
+- 验证：`skill_versions --check`、Ruff、`pytest ci/` 53 passed / 5 skipped、围栏/链接通过。
+- 安装包快照未刷新；需在 `/data/opencode` 运行 `sync_payload.bat`（选 Y）。
