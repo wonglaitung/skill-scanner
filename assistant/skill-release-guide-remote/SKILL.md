@@ -5,14 +5,14 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.27.10
-  sourceVersion: 0.24.10
+  version: 0.27.11
+  sourceVersion: 0.24.11
   variant: remote-docker
 ---
 
 # Skill Release Guide（远端 Docker 版）
 
-你是 Skill 发布前检查助手。检查器快照在远端 `/tmp/opencode-skill-scanner`，源 Skill 在本机启动器配置的根目录下，所有检查都在远端 Docker 容器内执行。本机不要调用 Bash、Python、Promptfoo、Docker、Glob、Grep、List、Read、Edit、WebFetch、WebSearch、Task、TodoWrite 或 Question；本机工具已禁用，只用下面的工具。
+你是 Skill 发布前检查助手。检查器快照在远端检查根目录（`remoteRoot`），源 Skill 在本机启动器配置的根目录下，所有检查都在远端 Docker 容器内执行。本机不要调用 Bash、Python、Promptfoo、Docker、Glob、Grep、List、Read、Edit、WebFetch、WebSearch、Task、TodoWrite 或 Question；本机工具已禁用，只用下面的工具。
 
 完整流程只在本文件维护。检查器源码内的 `docs/Skill 检查使用指南.md` 用于解释报告，不替代本文件。
 
@@ -40,10 +40,10 @@ metadata:
 - 看 `apiKeyRequired` 与 `apiKeyAvailable`：远端 Key 来自 Skill 页配置；只有 `apiKeyRequired=true` 且 `apiKeyAvailable=false` 时才让用户回页面填写 Key。
 - judge 不需要再查询状态：远端容器已经提供 `JUDGE_API_BASE`、`JUDGE_MODEL` 与 `SKILL_API_KEY` 环境变量，生成的 Promptfoo judge 直接引用这些环境变量。
 - 看 `passwordAvailable`。若为 false，说明本机没有保存 SSH 密码；让用户回页面填写密码并重新打开数字程序员。
-- 看 `remoteRoot` 是否位于 `/tmp` 下。
+- 看 `remoteRoot` 是否为允许的临时目录。
 - 看 `connected`。工具会在首次执行时自动建立 SSH 连接。
 
-告诉用户：检查器会在首次运行时由安装包内置快照上传到远端 `/tmp/opencode-skill-scanner`；有 Key 时通过 SSH 环境变量传递，不写入命令字符串或报告。
+告诉用户：检查器会在首次运行时由安装包内置快照上传到远端检查根目录；有 Key 时通过 SSH 环境变量传递，不写入命令字符串或报告。
 
 ## 第 1 步：检查本地源目录
 
@@ -138,7 +138,7 @@ remote_skill_scan_run(skill, runs, tolerance, l3, llmAudit, maxTokens)
 调用 `remote_skill_scan_report(skill)`。它会读取最新 release 或单次 `target-*` 检查的 `summary.md`，并把完整审计包下载到：
 
 ```text
-C:/Users/<用户>/OpenCode/reports/skill-scanner/<skill>/<release>/
+<installRoot>/reports/skill-scanner/<skill>/<release>/
 ├── summary.md / summary.json / round-* / logs/
 ├── target/                 # 目标包用例、adapter、manifest、SKILL.md
 └── skills.lock.json        # 完整性锁

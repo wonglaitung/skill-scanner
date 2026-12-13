@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_scan_all_preflight() -> None:
+def test_scan_all_preflight(tmp_path: Path) -> None:
     proc = subprocess.run(
         [
             sys.executable,
@@ -17,7 +17,7 @@ def test_scan_all_preflight() -> None:
             "--only",
             "write-report",
             "--out",
-            "/tmp/opencode/scan_all_test",
+            str(tmp_path / "scan_all"),
             "--skip-network",
         ],
         cwd=ROOT,

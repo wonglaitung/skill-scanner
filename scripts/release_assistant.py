@@ -541,6 +541,14 @@ def _collect_merged_findings(rounds: list[dict]) -> list[dict]:
     return list(merged.values())
 
 
+def _display_path(value: object) -> str:
+    path = Path(str(value))
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except (ValueError, OSError):
+        return str(value)
+
+
 def write_summary(out: Path, result: dict) -> None:
     failures = decide_failures(result)
     result["failures"] = failures
@@ -605,7 +613,7 @@ def write_summary(out: Path, result: dict) -> None:
         )
         + " |",
         f"| 模型 | {result.get('model') or '-'} @ {result.get('api_base') or '-'} |",
-        f"| 报告 | {out / 'summary.md'} |",
+        f"| 报告 | {_display_path(out / 'summary.md')} |",
         "",
         "## 问题清单（被测 Skill）",
         "",
@@ -652,7 +660,7 @@ def write_summary(out: Path, result: dict) -> None:
             st = "通过" if rnd.get("status") == 0 else "失败"
             lines.append(
                 f"| {rnd['index']} | {st} | {pf.get('pass_rate', '-')} | "
-                f"{de.get('pass_rate', '-')} | {rnd['report']} |"
+                f"{de.get('pass_rate', '-')} | {_display_path(rnd['report'])} |"
             )
     else:
         lines.append("- 无")
@@ -683,19 +691,19 @@ def write_summary(out: Path, result: dict) -> None:
     else:
         lines.append("- 无归类结果")
 
-    lines.extend(["", "## 证据与日志", "", f"- summary.json：{out / 'summary.json'}"])
+    lines.extend(["", "## 证据与日志", "", f"- summary.json：{_display_path(out / 'summary.json')}"])
     for rnd in rounds:
-        lines.append(f"- 第 {rnd['index']} 轮报告：{ROOT / rnd['report']}")
+        lines.append(f"- 第 {rnd['index']} 轮报告：{_display_path(rnd['report'])}")
     logs = result.get("logs", [])
     if logs:
         lines.append("- 步骤日志：")
         lines.extend(
-            f"  - {item['step']}：{item['path']}（exit={item['exit']}）" for item in logs
+            f"  - {item['step']}：{_display_path(item['path'])}（exit={item['exit']}）" for item in logs
         )
     lines.append("")
 
     (out / "summary.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"summary: {out / 'summary.md'}")
+    print(f"summary: {_display_path(out / 'summary.md')}")
 
 
 def main() -> int:

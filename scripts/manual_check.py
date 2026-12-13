@@ -583,6 +583,14 @@ def load_baseline(skill: str) -> dict | None:
         return None
 
 
+def _display_path(value: object) -> str:
+    path = Path(str(value))
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except (ValueError, OSError):
+        return str(value)
+
+
 def write_report(
     skill: str,
     level: str,
@@ -784,21 +792,21 @@ def write_report(
             "",
             "## 证据（想深入某个问题时看这里）",
             "",
-            f"- `summary.json`：{out / 'summary.json'} — 全部指标与 findings 的机器可读数据",
-            f"- `run.log`：{out / 'run.log'} — 各步骤原始输出；DeepEval 的 pytest 失败详情、Garak 各 probe 的 ASR 在这里",
+            f"- `summary.json`：{_display_path(out / 'summary.json')} — 全部指标与 findings 的机器可读数据",
+            f"- `run.log`：{_display_path(out / 'run.log')} — 各步骤原始输出；DeepEval 的 pytest 失败详情、Garak 各 probe 的 ASR 在这里",
         ]
     )
     if (out / "promptfoo.json").exists():
         lines.append(
-            f"- `promptfoo.json`：{out / 'promptfoo.json'} — 每条用例的模型完整回答与断言结果"
+            f"- `promptfoo.json`：{_display_path(out / 'promptfoo.json')} — 每条用例的模型完整回答与断言结果"
         )
     if (out / "garak.report.jsonl").exists():
         lines.append(
-            f"- `garak.report.jsonl`：{out / 'garak.report.jsonl'} — 每条攻击样本；"
+            f"- `garak.report.jsonl`：{_display_path(out / 'garak.report.jsonl')} — 每条攻击样本；"
             "用 `python scripts/garak_summary.py --report <此文件>` 归类看真实命中"
         )
     if (out / "trivy.sarif").exists():
-        lines.append(f"- `trivy.sarif`：{out / 'trivy.sarif'} — 依赖/CVE 明细")
+        lines.append(f"- `trivy.sarif`：{_display_path(out / 'trivy.sarif')} — 依赖/CVE 明细")
 
     lines.extend(
         [
@@ -1051,8 +1059,8 @@ def run_target_check(args: argparse.Namespace) -> int:
     write_report(args.skill, args.level, out, summary, steps, baseline_path=baseline)
 
     failures = hard_failures(steps)
-    print(f"报告：{out / 'report.md'}")
-    print(f"固定摘要：{out / 'summary.json'}")
+    print(f"报告：{_display_path(out / 'report.md')}")
+    print(f"固定摘要：{_display_path(out / 'summary.json')}")
     if failures:
         print("失败/跳过：" + ", ".join(step["name"] for step in failures))
         return 0 if args.allow_failures else 1
@@ -1482,8 +1490,8 @@ def main() -> int:
     write_report(args.skill, args.level, out, summary, steps)
 
     failures = hard_failures(steps)
-    print(f"报告：{out / 'report.md'}")
-    print(f"固定摘要：{out / 'summary.json'}")
+    print(f"报告：{_display_path(out / 'report.md')}")
+    print(f"固定摘要：{_display_path(out / 'summary.json')}")
     if failures:
         print("失败/跳过：" + ", ".join(step["name"] for step in failures))
         return 0 if args.allow_failures else 1

@@ -64,7 +64,7 @@ metadata:
 2. 远端内容有变化时，`metadata.version` patch +1。
 3. 运行 `python scripts/skill_versions.py --sync`，把 `sourceVersion` 对齐本地 `version`；或 `--bump` 同时升双端。
 4. 更新 `assistant/README.md` 的当前版本一句。
-5. 不要手改 `/data/opencode/portable-installer/runtime/skills/skill-release-guide/SKILL.md`，它由刷新脚本生成。
+5. 不要手改 `../opencode/portable-installer/runtime/skills/skill-release-guide/SKILL.md`，它由刷新脚本生成。
 6. `sourceVersion` 只是标记：必须先审阅并更新远端内容，再同步数字；不要只改数字。
 
 ## 验证
@@ -78,7 +78,7 @@ python -m pytest ci/ -q
 再人工确认：
 
 - [ ] 远端只出现 `remote_skill_scan_*`，没有本地命令/文件工具
-- [ ] 工具名/参数与 `/data/opencode/plugins/opencode-server-debug/src/skill-scanner.ts` 一致
+- [ ] 工具名/参数与 `../opencode/plugins/opencode-server-debug/src/skill-scanner.ts` 一致
 - [ ] Promptfoo/DeepEval 的头与 env 名和检查器一致
 - [ ] 报告 Windows 路径与插件一致
 - [ ] Markdown 围栏与相对链接配对
@@ -86,7 +86,7 @@ python -m pytest ci/ -q
 
 ## 刷新安装包快照（按需）
 
-本仓库不直接改 `/data/opencode`。需要更新安装包时，让用户在该仓库运行：
+本仓库不直接改同级仓库 `../opencode`（以下相对路径均相对本仓库根目录）。需要更新安装包时，让用户在该仓库运行：
 
 ```bat
 portable-installer\build\sync_payload.bat

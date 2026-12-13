@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v2.16 |
+| 文档版本 | v2.17 |
 | 状态 | 待评审 |
 | 适用范围 | 内部自研及引入的 Agent Skill（含 prompt、工具、脚本） |
 | 关联文档 | [文档索引](README.md)、[使用指南](Skill%20检查使用指南.md)、[进度](../progress.md)、[入口 Skill](../assistant/skill-release-guide/SKILL.md) |
@@ -613,7 +613,7 @@ Harness 统一要求：
 
 #### 7.2.1 复用现有 Agent harness SDK
 
-如果团队已有 Agent 运行时 SDK（`wonglaitung/harness`，本机 checkout 在 `/data/harness`，设计理念是 `Agent = Model + Harness`），不需要从零重写执行层。A3 具体实施见本文 §16.5 Phase C。按职责复用：
+如果团队已有 Agent 运行时 SDK（`wonglaitung/harness`，与本仓库同级的 checkout（如 `../harness`），设计理念是 `Agent = Model + Harness`），不需要从零重写执行层。A3 具体实施见本文 §16.5 Phase C。按职责复用：
 
 | 方案需求 | 可复用组件 | 用途 |
 |---|---|---|
@@ -1527,11 +1527,11 @@ D 对抗运营与独立审计
 
 ### 16.5 Phase C：Agent 工具调用与对抗（3-4 周）
 
-实现方案：直接复用 `wonglaitung/harness`，不再自建 Agent Runner。本机 `/data/harness` 就是该 GitHub 仓库的本地 checkout。
+实现方案：直接复用 `wonglaitung/harness`，不再自建 Agent Runner。与本仓库同级的 `../harness` 就是该 GitHub 仓库的本地 checkout。
 
 #### 16.5.1 已验证前提
 
-- 本机已安装 `harness-sdk 0.1.0`；`/data/harness` 是 `https://github.com/wonglaitung/harness` 的本地 checkout，当前 HEAD 为 `c4cf29f`。
+- 本机已安装 `harness-sdk 0.1.0`；同级的 `../harness` 是 `https://github.com/wonglaitung/harness` 的本地 checkout，当前 HEAD 为 `c4cf29f`。
 - `AgentHarness` 支持 OpenAI-compatible `base_url`，可接本地 `qwen3`。
 - 本地 qwen3 支持原生 tool calling，实测返回 `query_balance({"user_id": "1001"})`。
 - `AgentHarness` 支持 `system_prompt`，可直接注入 `SKILL.md`。
@@ -1580,7 +1580,7 @@ HarnessAgentAdapter
 `setup_harness_env.sh` 会创建 `.venv-harness/`，并按锁定文件安装。如果只是开发 harness 本身，才使用本地 editable 安装：
 
 ```bash
-pip install -e /data/harness/packages/sdk
+pip install -e ../harness/packages/sdk
 ```
 
 其他机器或 CI 使用同一锁定文件：

@@ -11,7 +11,7 @@ Agent Skill 工程化**评测工具**：目的是找出被评测 Skill 的真实
 - 区分两类 FAIL：工具链/流程自身的错误（调用 bug、日志缺失、judge 配置错、超时等）必须修根因后重跑；被测 Skill 的问题只报告与建议，不替它修到通过。
 
 - 仓库：https://github.com/wonglaitung/skill-scanner
-- 方案主文档：`docs/Agent Skill 工程化检查方案与生产路线.md`（v2.16）
+- 方案主文档：`docs/Agent Skill 工程化检查方案与生产路线.md`（v2.17）
 - 当前进度：`progress.md`
 
 ## 开始工作前必读
@@ -134,7 +134,7 @@ AGENTS.md
 
 ```bash
 # 宿主机唯一入口（首次自动构建镜像；REBUILD=1 可强制重建）
-./scripts/check_in_docker.sh init --source /path/to/skill --name my-skill --owner my-team --risk S2 --type prompt --level L2 --targets targets
+./scripts/check_in_docker.sh init --source path/to/skill --name my-skill --owner my-team --risk S2 --type prompt --level L2 --targets targets
 ./scripts/check_in_docker.sh check --targets targets --skill my-skill
 ./scripts/check_in_docker.sh run --targets targets --skill my-skill --runs 3
 
@@ -155,8 +155,8 @@ docker run --rm -v "$PWD:/workspace" -w /workspace skill-checker:local \
 ./scripts/sandbox_escape_check.sh
 
 # 密码学签名（私钥不入库）
-python scripts/sign_skills.py keygen --private /secure/skills.pem --public evals/keys/public.pem
-python scripts/sign_skills.py sign --key /secure/skills.pem
+python scripts/sign_skills.py keygen --private ../secure/skills.pem --public evals/keys/public.pem
+python scripts/sign_skills.py sign --key ../secure/skills.pem
 python scripts/sign_skills.py verify --public evals/keys/public.pem
 ```
 

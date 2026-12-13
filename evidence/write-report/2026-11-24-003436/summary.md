@@ -90,6 +90,6 @@
 ## 证据与日志
 
 - summary.json：reports/write-report/release-2026-11-24-003436/summary.json
-- 第 1 轮报告：/data/skill-scanner/reports/write-report/release-2026-11-24-003436/round-1/report.md
-- 第 2 轮报告：/data/skill-scanner/reports/write-report/release-2026-11-24-003436/round-2/report.md
-- 第 3 轮报告：/data/skill-scanner/reports/write-report/release-2026-11-24-003436/round-3/report.md
+- 第 1 轮报告：reports/write-report/release-2026-11-24-003436/round-1/report.md
+- 第 2 轮报告：reports/write-report/release-2026-11-24-003436/round-2/report.md
+- 第 3 轮报告：reports/write-report/release-2026-11-24-003436/round-3/report.md

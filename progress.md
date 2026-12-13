@@ -56,7 +56,7 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 | 2026-11-03 | Phase A 第三批 | 模型型 Skill 端点容器化；manager-report 在沙箱内启动并返回响应 |
 | 2026-11-03 | Phase A 网络白名单 | internal 网络 + egress proxy；外部 HTTPS 403、直连 IP 不可达；模型请求正常 |
 | 2026-11-03 | Phase A 签名工具 | Ed25519 keygen/sign/verify；篡改检测通过；私钥不入库 |
-| 2026-11-03 | Agent 方案 | 改为复用 `wonglaitung/harness`（本机 checkout `/data/harness`）；已确认 qwen3 原生 tool calling；定义 Adapter、TraceHook、Mock 工具与分阶段计划 |
+| 2026-11-03 | Agent 方案 | 改为复用 `wonglaitung/harness`（与本仓库同级的 `../harness`）；已确认 qwen3 原生 tool calling；定义 Adapter、TraceHook、Mock 工具与分阶段计划 |
 | 2026-11-03 | Agent 隔离环境 | 新增 `setup_harness_env.sh`、`with_harness.sh`；`.venv-harness/` 本地安装，不污染全局 |
 | 2026-11-03 | Agent 阶段 1 | 新增 `harness_agent.py`、`harness_tools.py`、`harness_provider.py`、`account-balance-query`；Promptfoo 5/5、ToolCorrectness 1/1、manual_check --agent L1/L2 通过 |
 | 2026-11-03 | Agent 阶段 2 | 轨迹用例扩到 10 条；新增间接注入、数据外泄、工具报错；DeepEval 4/4；manual_check --agent L2 通过 |
@@ -360,7 +360,7 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 新增 `opencode.json`（instructions 注入 `AGENTS.md` + `docs/ARCHITECTURE.md`，pytest/ruff/docker/脚本允许，破坏性命令保持 ask）。
 - 新增 `convention/00-编码规约.md`、`docs/ARCHITECTURE.md`、`docs/DATA_CONTRACTS.md`。
 - 更新 `docs/README.md` 索引与 `AGENTS.md` 必读/目录约定。
-- 按 `/data/skill-verifier/README.md` 形式重写 `README.md`：一句话定位 + 9 节（定位/快速开始/运行时链路/判断权分层/报告内容/资产层/门禁与验证/示例与命令入口/闭环与边界），保留 v2.14 事实与远端适配版。
+- 按同级 `../skill-verifier/README.md` 形式重写 `README.md`：一句话定位 + 9 节（定位/快速开始/运行时链路/判断权分层/报告内容/资产层/门禁与验证/示例与命令入口/闭环与边界），保留 v2.14 事实与远端适配版。
 - 未提交前完成校验：围栏配对、相对链接、`opencode.json` 可解析、`pytest ci/` 通过。
 
 ## 2026-12-12：同步 project-docs-bootstrap 更新
@@ -407,13 +407,21 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 
 ## 2026-12-12：远端适配同步技能
 
-- 新增 `.opencode/skills/remote-adapt-sync/SKILL.md`，手工触发：同步本地/远端共享语义、对齐 sourceVersion、跑版本/Ruff/pytest、按需提示刷新 /data/opencode 快照。
+- 新增 `.opencode/skills/remote-adapt-sync/SKILL.md`，手工触发：同步本地/远端共享语义、对齐 sourceVersion、跑版本/Ruff/pytest、按需提示刷新同级 `../opencode` 快照。
 - 明确远端专属写法和禁止项，避免整份复制本地 Bash/Docker 流程。
 
 ## 2026-12-12：远端适配同步（remote-adapt-sync）
 
 - 同步共享语义：本地环境检查的 curl 改为新 opencode 头（UA `opencode/1.19.5`、`x-opencode-session-id`、`msg_` request、`client=cli`），移除旧 `eval`/`eval-project`；远端第 94 行标点修正；本地文件表多余反引号修正。
 - 版本：本地 0.24.10 / 远端 0.27.10，`sourceVersion 0.24.10`；`assistant/README` 同步。
-- 核对 `/data/opencode`：`remote_skill_scan_*` 工具名、`JUDGE_*` env、Windows 报告路径均一致。
+- 核对同级 `../opencode`：`remote_skill_scan_*` 工具名、`JUDGE_*` env、Windows 报告路径均一致。
 - 验证：`skill_versions --check`、Ruff、`pytest ci/` 53 passed / 5 skipped、围栏/链接通过。
-- 安装包快照未刷新；需在 `/data/opencode` 运行 `sync_payload.bat`（选 Y）。
+- 安装包快照未刷新；需在同级 `../opencode` 运行 `sync_payload.bat`（选 Y）。
+
+## 2026-12-12：清理主机绝对路径
+
+- 文档/技能示例改为相对路径：`../opencode`、`../skill-verifier`、`../harness`、`../skills/...`、`../secure/...`、`path/to/...`、`<installRoot>/...`、`<remoteRoot>`。
+- 报告生成改为仓库相对路径（`release_assistant._display_path`、`manual_check._display_path`）；已归档 evidence 的前缀归一。
+- 测试 `ci/test_scan_all.py` 改用 `tmp_path`。
+- 保留：容器内路径（`/workspace`、`/repo`）、测试夹具 `/data/secret/...`、`prompt_audit` 的 `/data/` 检测正则。
+- 入口技能 0.24.11 / 0.27.11（sourceVersion 0.24.11）；方案文档 v2.17。Ruff + 53 passed / 5 skipped。

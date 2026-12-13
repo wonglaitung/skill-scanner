@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.10
+  version: 0.24.11
 ---
 
 # Skill Release Guide
@@ -109,7 +109,7 @@ metadata:
 
 ```bash
 ./scripts/check_in_docker.sh init \
-  --source /path/to/skill \
+  --source path/to/skill \
   --name my-skill \
   --owner my-team \
   --risk S2 \
@@ -122,7 +122,7 @@ metadata:
 
 ```bash
 ./scripts/check_in_docker.sh init \
-  --source /path/to/skill \
+  --source path/to/skill \
   --name my-skill \
   --owner my-team \
   --risk S2 \

@@ -9,7 +9,7 @@
 推荐**用技能让 AI 引导完成**：把 [`assistant/skill-release-guide`](../assistant/skill-release-guide/SKILL.md) 加载到支持 Skill 的 Agent 环境，用自然语言说明目标，AI 会补问缺失信息、依次执行 `init → 生成并写入合成业务用例 → check → run`、解读报告并给出建议。你不必自己拼命令；S 等级和 Owner 必须由你给出，合成业务用例应来自源 Skill 明示的规则，不得由 AI 编造真实业务事实。
 
 ```text
-使用 skill-release-guide 检查 /path/to/skill。
+使用 skill-release-guide 检查 path/to/skill。
 名称 my-skill，Owner my-team，风险 S2，类型 prompt，检查 L2。
 先做单次检查，通过后跑 3 轮基线。
 ```

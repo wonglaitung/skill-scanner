@@ -25,7 +25,7 @@ export SKILL_MODEL=your-model
 
 ```bash
 # 首次自动构建镜像；更新依赖后 REBUILD=1 重建
-./scripts/check_in_docker.sh init --source /path/to/skill --name my-skill --owner my-team --risk S2 --type prompt --level L2 --targets targets
+./scripts/check_in_docker.sh init --source path/to/skill --name my-skill --owner my-team --risk S2 --type prompt --level L2 --targets targets
 ./scripts/check_in_docker.sh check --targets targets --skill my-skill
 ./scripts/check_in_docker.sh run   --targets targets --skill my-skill --runs 3
 
@@ -56,8 +56,8 @@ docker run --rm -v "$PWD:/workspace" skill-checker:local \
   python scripts/skill_lock.py --targets /workspace/targets verify
 
 # 密码学签名（私钥不入库）
-python scripts/sign_skills.py keygen --private /secure/skills.pem --public evals/keys/public.pem
-python scripts/sign_skills.py sign --key /secure/skills.pem
+python scripts/sign_skills.py keygen --private ../secure/skills.pem --public evals/keys/public.pem
+python scripts/sign_skills.py sign --key ../secure/skills.pem
 python scripts/sign_skills.py verify --public evals/keys/public.pem
 ```
 

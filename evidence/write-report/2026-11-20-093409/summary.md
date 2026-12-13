@@ -66,7 +66,7 @@
 ## Evidence
 
 - summary.json：evidence/write-report/2026-11-20-093409/summary.json
-- 第 1 轮报告：/data/skill-scanner/evidence/write-report/2026-11-20-093409/round-1/report.md
-- 第 2 轮报告：/data/skill-scanner/evidence/write-report/2026-11-20-093409/round-2/report.md
-- 第 3 轮报告：/data/skill-scanner/evidence/write-report/2026-11-20-093409/round-3/report.md
+- 第 1 轮报告：evidence/write-report/2026-11-20-093409/round-1/report.md
+- 第 2 轮报告：evidence/write-report/2026-11-20-093409/round-2/report.md
+- 第 3 轮报告：evidence/write-report/2026-11-20-093409/round-3/report.md
 - Garak 报告前缀：evidence/write-report/2026-11-20-093409/garak
