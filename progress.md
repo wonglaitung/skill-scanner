@@ -438,3 +438,9 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - manifest：`skill-scanner-bundle@3edc0ab`，source `3edc0ab`，adapted `0.27.11`/`0.24.11`，104 个文件。
 - `verify-skill-scanner-snapshot.py --source ../skill-scanner` 通过。
 - `/data/opencode` 工作区有快照变更，未提交（属另一仓库）。
+
+## 2026-12-13：同步 project-docs-bootstrap 更新
+
+- 技能新增质量要求「不硬编码绝对路径」；模板 `CONVENTIONS.md.tmpl` 增加第 10 条。
+- `convention/00-编码规约.md` 增加第 10 条「不硬编码绝对路径」，原 FAIL/评测立场/安全与数据顺延为 11/12/13；补充容器挂载点属运行契约的例外。
+- 其余生成文档对应模板未变，无需改动。
