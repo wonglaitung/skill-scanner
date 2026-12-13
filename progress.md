@@ -431,3 +431,10 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 新增 `scripts/refresh_opencode_snapshot.py`：Linux 等价生成 `../opencode/portable-installer/runtime/skill-scanner-bundle`、`runtime/skills/skill-release-guide/SKILL.md` 与 `manifest.json`，逻辑对齐 PowerShell 刷新脚本。
 - `remote-adapt-sync` 技能升至 0.1.1，补充 Linux 生成与校验命令。
 - 验证：Ruff、`pytest ci/` 53 passed / 5 skipped。
+
+## 2026-12-12：生成 opencode 适配产物
+
+- 运行 `scripts/refresh_opencode_snapshot.py` 生成 `../opencode/portable-installer/runtime/skill-scanner-bundle` 与 `runtime/skills/skill-release-guide/SKILL.md`。
+- manifest：`skill-scanner-bundle@3edc0ab`，source `3edc0ab`，adapted `0.27.11`/`0.24.11`，104 个文件。
+- `verify-skill-scanner-snapshot.py --source ../skill-scanner` 通过。
+- `/data/opencode` 工作区有快照变更，未提交（属另一仓库）。

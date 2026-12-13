@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.1.1
+  version: 0.1.2
 ---
 
 # 远端适配同步
@@ -86,7 +86,7 @@ python -m pytest ci/ -q
 
 ## 刷新安装包快照（按需）
 
-本仓库不直接改同级仓库 `../opencode`（以下相对路径均相对本仓库根目录）。需要更新安装包时：
+生成逻辑在本仓库，产物写入同级 `../opencode`；只重建快照与适配技能，不手改其源码。以下相对路径均相对本仓库根目录。需要更新安装包时：
 
 - Linux（等价生成）：
   ```bash
