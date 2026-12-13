@@ -425,3 +425,9 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 测试 `ci/test_scan_all.py` 改用 `tmp_path`。
 - 保留：容器内路径（`/workspace`、`/repo`）、测试夹具 `/data/secret/...`、`prompt_audit` 的 `/data/` 检测正则。
 - 入口技能 0.24.11 / 0.27.11（sourceVersion 0.24.11）；方案文档 v2.17。Ruff + 53 passed / 5 skipped。
+
+## 2026-12-12：opencode 快照生成脚本
+
+- 新增 `scripts/refresh_opencode_snapshot.py`：Linux 等价生成 `../opencode/portable-installer/runtime/skill-scanner-bundle`、`runtime/skills/skill-release-guide/SKILL.md` 与 `manifest.json`，逻辑对齐 PowerShell 刷新脚本。
+- `remote-adapt-sync` 技能升至 0.1.1，补充 Linux 生成与校验命令。
+- 验证：Ruff、`pytest ci/` 53 passed / 5 skipped。

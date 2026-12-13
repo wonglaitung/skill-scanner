@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # 远端适配同步
@@ -86,13 +86,20 @@ python -m pytest ci/ -q
 
 ## 刷新安装包快照（按需）
 
-本仓库不直接改同级仓库 `../opencode`（以下相对路径均相对本仓库根目录）。需要更新安装包时，让用户在该仓库运行：
+本仓库不直接改同级仓库 `../opencode`（以下相对路径均相对本仓库根目录）。需要更新安装包时：
 
-```bat
-portable-installer\build\sync_payload.bat
-```
+- Linux（等价生成）：
+  ```bash
+  python scripts/refresh_opencode_snapshot.py
+  cd ../opencode && python portable-installer/build/verify-skill-scanner-snapshot.py --source ../skill-scanner
+  ```
+- Windows（安装包构建入口）：
+  ```bat
+  portable-installer\build\sync_payload.bat
+  ```
+  提示时选 `Y`，或先 `set SKILL_SCANNER_REFRESH=1`。
 
-提示时选 `Y`，或先 `set SKILL_SCANNER_REFRESH=1`。刷新后核对 `portable-installer/runtime/skill-scanner-bundle/manifest.json` 的 `source.gitCommit` 与 `adaptedSkill.version/sourceVersion`。
+刷新后核对 `portable-installer/runtime/skill-scanner-bundle/manifest.json` 的 `source.gitCommit` 与 `adaptedSkill.version/sourceVersion`。
 
 ## 提交
 
