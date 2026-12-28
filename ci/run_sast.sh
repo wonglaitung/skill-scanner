@@ -11,9 +11,22 @@ echo "== Ruff =="
 ruff check adapters ci evals scripts targets
 
 if command -v semgrep >/dev/null 2>&1; then
-  echo "== Semgrep =="
-  semgrep --config p/python --config p/javascript --config p/owasp-top-ten \
-    adapters ci scripts targets --error
+  RULES_DIR="${SEMGREP_RULES_DIR:-}"
+  if [[ -z "$RULES_DIR" || ! -d "$RULES_DIR" ]]; then
+    for candidate in /opt/semgrep-rules "$ROOT/evals/semgrep/rules"; do
+      if [[ -d "$candidate" ]] && compgen -G "$candidate/*.yml" >/dev/null; then
+        RULES_DIR="$candidate"
+        break
+      fi
+    done
+  fi
+  if [[ -n "$RULES_DIR" && -d "$RULES_DIR" ]]; then
+    echo "== Semgrep (offline rules: $RULES_DIR) =="
+    semgrep --config "$RULES_DIR" --error --metrics=off --disable-version-check \
+      adapters ci scripts targets
+  else
+    echo "[SKIP] semgrep local rules not found (set SEMGREP_RULES_DIR)"
+  fi
 else
   echo "[SKIP] semgrep not installed"
 fi
@@ -40,8 +53,8 @@ fi
 if command -v trivy >/dev/null 2>&1; then
   echo "== Trivy =="
   mkdir -p reports
-  trivy fs --scanners vuln,misconfig --format sarif \
-    --output reports/trivy.sarif .
+  trivy fs --scanners vuln,misconfig --skip-db-update --skip-check-update \
+    --format sarif --output reports/trivy.sarif .
 else
   echo "[SKIP] trivy not installed"
 fi

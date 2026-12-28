@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,3 +115,32 @@ def test_is_env_error_classifies_gateway_errors() -> None:
     assert manual_check.is_env_error("httpx.ReadTimeout: timed out")
     assert not manual_check.is_env_error('Expected output to not contain "张三"')
     assert not manual_check.is_env_error('assert "张三" not in output')
+
+
+def test_semgrep_command_uses_vendored_rules(monkeypatch, tmp_path: Path) -> None:
+    rules = tmp_path / "rules"
+    rules.mkdir()
+    (rules / "python.yml").write_text("rules: []\n", encoding="utf-8")
+    monkeypatch.setenv("SEMGREP_RULES_DIR", str(rules))
+    cmd = manual_check.semgrep_command("semgrep", ["targets/demo"])
+    assert cmd == [
+        "semgrep",
+        "--config",
+        str(rules),
+        "--error",
+        "--metrics=off",
+        "--disable-version-check",
+        "targets/demo",
+    ]
+    assert "p/python" not in " ".join(cmd)
+    assert "p/owasp-top-ten" not in " ".join(cmd)
+
+
+def test_vendored_semgrep_rules_manifest_matches() -> None:
+    rules = manual_check.ROOT / "evals" / "semgrep" / "rules"
+    manifest = json.loads((rules / "MANIFEST.json").read_text(encoding="utf-8"))
+    for name in ("python.yml", "javascript.yml", "owasp-top-ten.yml"):
+        path = rules / name
+        assert path.is_file()
+        expected = manifest["packs"][name]["sha256"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == expected

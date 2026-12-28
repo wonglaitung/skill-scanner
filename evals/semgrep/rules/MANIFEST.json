@@ -1,0 +1,25 @@
+{
+  "fetchedAt": "2026-12-28",
+  "source": "Semgrep Registry",
+  "format": "offline-vendored",
+  "packs": {
+    "python.yml": {
+      "url": "https://semgrep.dev/c/p/python",
+      "sha256": "fe02c5825aed72db1cfd630f1c58c58e11ce12ab95fcaf92c98c90c81d908b76",
+      "bytes": 502489,
+      "rules": 151
+    },
+    "javascript.yml": {
+      "url": "https://semgrep.dev/c/p/javascript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "bytes": 221296,
+      "rules": 74
+    },
+    "owasp-top-ten.yml": {
+      "url": "https://semgrep.dev/c/p/owasp-top-ten",
+      "sha256": "db84daca6b4e14aac73db192bed82a093026feafb7f7c8b25c92c1354aeb072a",
+      "bytes": 1500318,
+      "rules": 559
+    }
+  }
+}

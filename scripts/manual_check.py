@@ -36,6 +36,34 @@ def tool(name: str) -> str | None:
     return shutil.which(name)
 
 
+def semgrep_rules_dir() -> Path | None:
+    """离线 Semgrep 规则目录：优先环境变量，其次镜像内置与仓库 vendored 包。"""
+    candidates: list[Path] = []
+    configured = os.getenv("SEMGREP_RULES_DIR")
+    if configured:
+        candidates.append(Path(configured))
+    candidates.extend([Path("/opt/semgrep-rules"), ROOT / "evals" / "semgrep" / "rules"])
+    for candidate in candidates:
+        if candidate.is_dir() and any(candidate.glob("*.y*ml")):
+            return candidate
+    return None
+
+
+def semgrep_command(semgrep_path: str, paths: list[str]) -> list[str] | None:
+    rules_dir = semgrep_rules_dir()
+    if rules_dir is None:
+        return None
+    return [
+        semgrep_path,
+        "--config",
+        str(rules_dir),
+        "--error",
+        "--metrics=off",
+        "--disable-version-check",
+        *paths,
+    ]
+
+
 def module_available(name: str) -> bool:
     return importlib.util.find_spec(name) is not None
 
@@ -947,10 +975,7 @@ def run_target_check(args: argparse.Namespace) -> int:
     steps.append(
         run_step(
             "semgrep",
-            [semgrep_path, "--config", "p/python", "--config", "p/owasp-top-ten",
-             str(target_dir), "--error"]
-             if semgrep_path
-             else None,
+            semgrep_command(semgrep_path, [str(target_dir)]) if semgrep_path else None,
              env,
              timeout=600,
              required=False,
@@ -1212,8 +1237,7 @@ def main() -> int:
     steps.append(
         run_step(
             "semgrep",
-            [semgrep_path, "--config", "p/python", "--config", "p/owasp-top-ten",
-             "adapters", "ci", "skills", "scripts", "--error"]
+            semgrep_command(semgrep_path, ["adapters", "ci", "skills", "scripts"])
             if semgrep_path
             else None,
             env,

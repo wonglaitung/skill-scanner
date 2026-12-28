@@ -15,6 +15,8 @@
 
 宿主机只需 Docker。Python、Node.js、Promptfoo、DeepEval、Semgrep、Garak、gitleaks、Trivy 与 harness SDK 都固化在 `skill-checker:local` 镜像内。
 
+内网/离线环境：镜像内已固化本地 Semgrep 规则包（`evals/semgrep/rules` → `/opt/semgrep-rules`）与 Trivy 漏洞库；默认跳过 `npm audit`，依赖漏洞由 Trivy 扫描 lockfile 负责；`npm audit` 仅在显式设置 `SKILL_NPM_AUDIT=1` 的联网环境启用。规则同步方式见 [`evals/semgrep/README.md`](evals/semgrep/README.md)。
+
 模型网关使用 OpenAI-compatible 接口，默认 `http://host.docker.internal:8086/v1`、模型 `qwen3`；非默认或需鉴权时：
 
 ```bash

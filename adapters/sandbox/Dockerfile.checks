@@ -67,4 +67,10 @@ RUN mkdir -p "$TRIVY_CACHE_DIR" \
  && trivy fs --download-db-only \
  && trivy fs --scanners misconfig --skip-db-update /opt/checks >/dev/null 2>&1 || true
 
+# 内网/离线安全检查数据：Semgrep 规则包固化进镜像；Trivy DB 已在上方固化到 TRIVY_CACHE_DIR。
+COPY evals/semgrep/rules /opt/semgrep-rules
+ENV SEMGREP_RULES_DIR=/opt/semgrep-rules \
+    SEMGREP_SEND_METRICS=off \
+    SEMGREP_ENABLE_VERSION_CHECK=0
+
 WORKDIR /workspace

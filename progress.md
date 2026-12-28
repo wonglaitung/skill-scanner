@@ -5,8 +5,8 @@
 Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施」阶段，最小骨架已建立。
 
 - 仓库：https://github.com/wonglaitung/skill-scanner
-- 方案主文档：`docs/Agent Skill 工程化检查方案与生产路线.md`（v2.14）
-- 当前版本：v2.14
+- 方案主文档：`docs/Agent Skill 工程化检查方案与生产路线.md`（v2.18）
+- 当前版本：v2.18
 
 ## 当前状态
 
@@ -444,3 +444,13 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 技能新增质量要求「不硬编码绝对路径」；模板 `CONVENTIONS.md.tmpl` 增加第 10 条。
 - `convention/00-编码规约.md` 增加第 10 条「不硬编码绝对路径」，原 FAIL/评测立场/安全与数据顺延为 11/12/13；补充容器挂载点属运行契约的例外。
 - 其余生成文档对应模板未变，无需改动。
+
+
+## 2026-12-28：内网/离线安全检查数据固化
+
+- Semgrep 规则包 vendored 到 `evals/semgrep/rules/`（Python 151 / JavaScript 74 / OWASP Top Ten 559 条），附 `MANIFEST.json`（来源、规则数、字节数、SHA256）与 `evals/semgrep/README.md`。
+- 检查镜像 `adapters/sandbox/Dockerfile.checks` 复制规则到 `/opt/semgrep-rules`，设置 `SEMGREP_RULES_DIR`、关闭 metrics/版本检查；Trivy DB 继续固化在 `TRIVY_CACHE_DIR=/opt/trivy-cache`。
+- `scripts/manual_check.py` 的 Semgrep 命令改为本地规则目录，禁用 metrics/版本检查；`ci/run_sast.sh` 同步；`ci/run_security.sh` 默认跳过 `npm audit`（仅 `SKILL_NPM_AUDIT=1` 可选启用），Trivy/SBOM 使用 `--skip-db-update --skip-check-update`，并默认使用仓库/镜像缓存目录。
+- 方案主文档升至 v2.18，补充 §3.6 内网与离线运行；README 增加离线说明。
+- 本地/远端入口技能版本升至 0.24.12 / 0.27.12；`skill_versions --check` 通过。
+- 验证：Ruff 通过、`pytest ci/ -q` 55 passed / 5 skipped；镜像已重建，`network none` 下本地 Semgrep 规则扫描通过（567 rules）、`ci/run_security.sh` 通过（gitleaks 0 leaks、Trivy/SBOM 离线、`npm audit` 默认跳过）。

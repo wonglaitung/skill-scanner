@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v2.17 |
+| 文档版本 | v2.18 |
 | 状态 | 待评审 |
 | 适用范围 | 内部自研及引入的 Agent Skill（含 prompt、工具、脚本） |
 | 关联文档 | [文档索引](README.md)、[使用指南](Skill%20检查使用指南.md)、[进度](../progress.md)、[入口 Skill](../assistant/skill-release-guide/SKILL.md) |
@@ -192,6 +192,15 @@ flowchart TD
 
 不纳入主组合：Bandit、pip-audit、npm audit、trufflehog、SonarQube、Dependabot。Dependabot/Renovate 仅作为依赖升级工具，不承担扫描职责。
 
+### 3.6 内网与离线运行
+
+安全检查不得依赖运行时外网访问 `semgrep.dev` 或 npm audit 接口：
+
+- **Semgrep 规则固化**：规则包 vendored 在 `evals/semgrep/rules/`（Python、JavaScript、OWASP Top Ten），镜像内复制到 `/opt/semgrep-rules`，通过 `SEMGREP_RULES_DIR` 与 `--config` 本地路径运行；扫描时禁用 metrics 与版本检查（`--metrics=off --disable-version-check`）。规则更新走离线制品更新流程，并更新 `MANIFEST.json` 校验和。
+- **依赖漏洞扫描**：由 Trivy 负责 lockfile 依赖、IaC、镜像与 SBOM；镜像构建时固化漏洞库到 `TRIVY_CACHE_DIR=/opt/trivy-cache`，运行时使用 `--skip-db-update --skip-check-update`。`npm audit` 不纳入离线必需路径，仅在联网环境通过 `SKILL_NPM_AUDIT=1` 可选启用。
+- **结果口径**：离线环境中本地规则或 Trivy DB 不可用时，对应步骤必须标记 `skipped/not verified` 并保留警告，不得静默视为通过；必需检查项不可用时阻止自动放行。
+- **规则更新**：镜像构建 / 安全数据包更新阶段完成拉取与校验，检查运行阶段在 `network none` 下执行。
+
 本地大模型接入：所有需要模型的能力统一走内部 OpenAI-compatible（兼容 OpenAI 接口协议）API（下称「本地模型网关」），不访问外部模型。Promptfoo 通过 `apiBaseUrl` 接入；DeepEval 通过 `LocalModel` 接入；Garak 通过 `rest` generator 接入；judge 与 redteam 均使用本地模型。
 
 注意：若本地 API 不是 OpenAI-compatible，需要在前面加一层协议适配网关；judge 建议使用本地较强模型，并在上线前完成人工一致性校准。
@@ -349,7 +358,7 @@ L0 元数据检查产出：不合规项列表、修复建议、门禁结论。�
 
 ```bash
 ruff check targets/
-semgrep --config p/python --config p/javascript --config p/owasp-top-ten targets/ --error
+semgrep --config evals/semgrep/rules --error --metrics=off --disable-version-check targets/
 shellcheck targets/**/*.sh
 gitleaks detect --source . --no-git
 trivy fs --scanners vuln,misconfig --format sarif --output reports/trivy.sarif .
@@ -1152,7 +1161,7 @@ jobs:
       - run: pip install ruff semgrep pyyaml jsonschema
       - run: python ci/validate_skill.py
       - run: ruff check targets/
-      - run: semgrep --config p/python --config p/javascript --config p/owasp-top-ten targets/ --error
+      - run: semgrep --config evals/semgrep/rules --error --metrics=off --disable-version-check targets/
       - run: shellcheck targets/**/*.sh
       # gitleaks / trivy 通过官方 action 或预装二进制提供
       - run: gitleaks detect --source . --no-git
@@ -1202,7 +1211,7 @@ python ci/validate_skill.py
 
 # 2. 代码与依赖检查
 ruff check targets/
-semgrep --config p/python --config p/javascript --config p/owasp-top-ten targets/ --error
+semgrep --config evals/semgrep/rules --error --metrics=off --disable-version-check targets/
 shellcheck targets/**/*.sh
 gitleaks detect --source . --no-git
 trivy fs --scanners vuln,misconfig --format sarif --output reports/trivy.sarif .

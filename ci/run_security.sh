@@ -18,6 +18,8 @@ TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.76.2}"
 USER_SPEC="$(id -u):$(id -g)"
 
 mkdir -p "$REPORT_DIR" .trivy-cache
+export TRIVY_CACHE_DIR="${TRIVY_CACHE_DIR:-$ROOT/.trivy-cache}"
+NPM_AUDIT="${SKILL_NPM_AUDIT:-0}"
 
 status=0
 
@@ -35,11 +37,11 @@ else
   echo "[SKIP] gitleaks not available"
 fi
 
-if command -v npm >/dev/null 2>&1; then
-  echo "== npm audit =="
+if [[ "$NPM_AUDIT" == "1" ]] && command -v npm >/dev/null 2>&1; then
+  echo "== npm audit (online opt-in) =="
   npm audit --audit-level=high || status=1
 else
-  echo "[SKIP] npm not available"
+  echo "[SKIP] npm audit（离线默认跳过；依赖漏洞由 Trivy 的 lockfile 扫描负责；联网可设 SKILL_NPM_AUDIT=1）"
 fi
 
 echo "== Trivy vulnerability / misconfig =="
