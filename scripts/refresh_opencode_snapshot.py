@@ -129,8 +129,9 @@ def main() -> int:
     copy_file(remote_skill, adapted)
 
     hashes: dict[str, str] = {}
+    root_manifest = bundle / "manifest.json"
     for path in sorted(bundle.rglob("*")):
-        if not path.is_file() or path.name == "manifest.json":
+        if not path.is_file() or path == root_manifest:
             continue
         relative = path.relative_to(bundle).as_posix()
         hashes[relative] = sha256(path)

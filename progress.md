@@ -454,3 +454,4 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 方案主文档升至 v2.18，补充 §3.6 内网与离线运行；README 增加离线说明。
 - 本地/远端入口技能版本升至 0.24.12 / 0.27.12；`skill_versions --check` 通过。
 - 验证：Ruff 通过、`pytest ci/ -q` 55 passed / 5 skipped；镜像已重建，`network none` 下本地 Semgrep 规则扫描通过（567 rules）、`ci/run_security.sh` 通过（gitleaks 0 leaks、Trivy/SBOM 离线、`npm audit` 默认跳过）。
+- 修复快照生成：仅排除快照根 `manifest.json`，不再按 basename 误排除嵌套的 `evals/semgrep/rules/MANIFEST.json`（Windows PowerShell 大小写不敏感曾导致校验失败）。
