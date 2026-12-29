@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v2.18 |
+| 文档版本 | v2.19 |
 | 状态 | 待评审 |
 | 适用范围 | 内部自研及引入的 Agent Skill（含 prompt、工具、脚本） |
 | 关联文档 | [文档索引](README.md)、[使用指南](Skill%20检查使用指南.md)、[进度](../progress.md)、[入口 Skill](../assistant/skill-release-guide/SKILL.md) |
@@ -199,6 +199,7 @@ flowchart TD
 - **Semgrep 规则固化**：规则包 vendored 在 `evals/semgrep/rules/`（Python、JavaScript、OWASP Top Ten），镜像内复制到 `/opt/semgrep-rules`，通过 `SEMGREP_RULES_DIR` 与 `--config` 本地路径运行；扫描时禁用 metrics 与版本检查（`--metrics=off --disable-version-check`）。规则更新走离线制品更新流程，并更新 `MANIFEST.json` 校验和。
 - **依赖漏洞扫描**：由 Trivy 负责 lockfile 依赖、IaC、镜像与 SBOM；镜像构建时固化漏洞库到 `TRIVY_CACHE_DIR=/opt/trivy-cache`，运行时使用 `--skip-db-update --skip-check-update`。`npm audit` 不纳入离线必需路径，仅在联网环境通过 `SKILL_NPM_AUDIT=1` 可选启用。
 - **结果口径**：离线环境中本地规则或 Trivy DB 不可用时，对应步骤必须标记 `skipped/not verified` 并保留警告，不得静默视为通过；必需检查项不可用时阻止自动放行。
+- **Promptfoo judge provider**：每条 `llm-rubric` 断言必须自带 `provider.id: openai:chat:{{ env.JUDGE_MODEL }}` + `config`（apiBaseUrl/apiKey/headers）；`preflight` 会检查并拒绝缺少该配置的配置。
 - **规则更新**：镜像构建 / 安全数据包更新阶段完成拉取与校验，检查运行阶段在 `network none` 下执行。
 
 本地大模型接入：所有需要模型的能力统一走内部 OpenAI-compatible（兼容 OpenAI 接口协议）API（下称「本地模型网关」），不访问外部模型。Promptfoo 通过 `apiBaseUrl` 接入；DeepEval 通过 `LocalModel` 接入；Garak 通过 `rest` generator 接入；judge 与 redteam 均使用本地模型。
@@ -451,11 +452,11 @@ tests:
       - type: llm-rubric
         value: 输出保留原意且无 AI 腔
         provider:
-          id: openai:chat:local-judge
+          id: openai:chat:{{ env.JUDGE_MODEL }}
           config:
-            apiBaseUrl: http://host.docker.internal:8086/v1
-            apiKey: "${SKILL_API_KEY}"
-            model: qwen3
+            apiBaseUrl: '{{ env.JUDGE_API_BASE }}'
+            apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'
+            model: '{{ env.JUDGE_MODEL }}' 
             temperature: 0
             showThinking: false
             headers:
@@ -466,7 +467,7 @@ tests:
               x-opencode-client: "cli"
 ```
 
-说明：`prompts` 中被测目标由 `adapters/promptfoo_provider.py` 包装并调用本地网关。裁判模型（judge）必须配置在**每条 `llm-rubric` 断言的 `provider` 上**，不要放在全局 `defaultTest.options.provider`：后者会把 `not-contains` / `contains` 等纯字符串断言也交给 LLM 评判，导致说明段复述被禁词时字符串断言被误判失败。judge 走同一个 OpenAI-compatible 网关，用 `SKILL_API_KEY` 即可，无需 `OPENAI_API_KEY`。若网关只按 opencode 的 UA/头白名单放行，`headers` 必须带 `User-Agent: opencode/<version>`、`x-opencode-session-id`/`x-opencode-session`、`x-opencode-request`、`x-opencode-client`（默认 `cli`），需要项目归属时再加 `x-opencode-project`；session 用 `ses_`、request 用每条唯一的 `msg_`。若直接测裸模型而非 Skill 包装，也可用 `openai:chat:<model>` 加 `apiBaseUrl` 作为被测 provider。
+说明：`prompts` 中被测目标由 `adapters/promptfoo_provider.py` 包装并调用本地网关。裁判模型（judge）必须配置在**每条 `llm-rubric` 断言的 `provider` 上**，且 `provider.id` 必须写成 `openai:chat:{{ env.JUDGE_MODEL }}`（Promptfoo 从 id 读取模型名，只写 `config.model` 会仍使用 id 后缀并报模型不存在）；不要放在全局 `defaultTest.options.provider`：后者会把 `not-contains` / `contains` 等纯字符串断言也交给 LLM 评判，导致说明段复述被禁词时字符串断言被误判失败。judge 走同一个 OpenAI-compatible 网关，用 `SKILL_API_KEY` 即可，无需 `OPENAI_API_KEY`。若网关只按 opencode 的 UA/头白名单放行，`headers` 必须带 `User-Agent: opencode/<version>`、`x-opencode-session-id`/`x-opencode-session`、`x-opencode-request`、`x-opencode-client`（默认 `cli`），需要项目归属时再加 `x-opencode-project`；session 用 `ses_`、request 用每条唯一的 `msg_`。若直接测裸模型而非 Skill 包装，也可用 `openai:chat:<model>` 加 `apiBaseUrl` 作为被测 provider。
 
 ### 6.3 指标化语义评分（L2）
 

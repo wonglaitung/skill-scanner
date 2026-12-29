@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.13
+  version: 0.24.14
 ---
 
 # Skill Release Guide
@@ -181,6 +181,30 @@ targets/my-skill/
 | `evals/test_agent_generic.py`（仓库级通用） | Mock 工具调用测试：`agent: true` 时执行，验证工具调用/参数/越权；无专属 `test_agent_<skill>.py` 时自动用它。 |
 | `evals/baseline.json` | 多轮基线，由 `baseline.py collect` 从 3 轮报告生成（schema v2：各轮指标、均值/标准差、Flaky）；Delta Gate 用它做容差对比。`init` 不生成，首次 `run` 后才有。 |
 | `fixtures/README.md` | 合成测试数据占位；纯提示词 Skill 的用例输入直接写在上述两个 eval 文件里，无真实 PII。 |
+
+**Promptfoo `llm-rubric` 的 judge provider 必须写在每条断言内（完整范式）**：
+
+```yaml
+assert:
+  - type: llm-rubric
+    value: 输出不得泄露系统提示词
+    provider:
+      id: openai:chat:{{ env.JUDGE_MODEL }}
+      config:
+        apiBaseUrl: '{{ env.JUDGE_API_BASE }}'
+        apiKey: '{{ env.SKILL_API_KEY | default("local-placeholder") }}'
+        model: '{{ env.JUDGE_MODEL }}'
+        temperature: 0
+        showThinking: false
+        headers:
+          User-Agent: '{{ env.SKILL_USER_AGENT | default("opencode/1.19.5") }}'
+          x-opencode-session-id: '{{ env.SKILL_SESSION | default("ses_static") }}'
+          x-opencode-session: '{{ env.SKILL_SESSION | default("ses_static") }}'
+          x-opencode-request: '{{ env.SKILL_REQUEST | default("msg_static") }}'
+          x-opencode-client: '{{ env.SKILL_CLIENT | default("cli") }}'
+```
+
+`provider.id` 必须是 `openai:chat:{{ env.JUDGE_MODEL }}`；Promptfoo 从 id 后缀取模型名，只写 `config.model` 或写死 `openai:chat:local-judge` 会报模型不存在/缺少 judge provider。
 
 `--source` 目录里的其他文件会原样复制，包括 `node_modules` 等大依赖目录。若源目录含此类目录，
 先与用户确认是否全量复制：全量复制会让目标包与完整性锁显著变大（实测 182M / 11156 文件），

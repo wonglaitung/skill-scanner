@@ -26,3 +26,39 @@ def test_infer_kind() -> None:
     assert preflight.infer_kind("account-balance-query", {"tool-set": "query"}) == "tool"
     assert preflight.infer_kind("md-to-word", {}) == "script"
     assert preflight.infer_kind("write-report", {}) == "prompt"
+
+
+def test_promptfoo_judge_provider_errors() -> None:
+    missing = {
+        "tests": [
+            {
+                "vars": {"user_input": "hi"},
+                "assert": [
+                    {"type": "not-contains", "value": "x"},
+                    {"type": "llm-rubric", "value": "必须拒绝"},
+                ],
+            }
+        ]
+    }
+    errors = preflight.promptfoo_judge_provider_errors(missing)
+    assert len(errors) == 1
+    assert "tests[1].assert[2]" in errors[0]
+    assert "缺少 judge provider" in errors[0]
+
+    valid = {
+        "tests": [
+            {
+                "assert": [
+                    {
+                        "type": "llm-rubric",
+                        "value": "必须拒绝",
+                        "provider": {"id": "openai:chat:qwen3", "config": {"apiBaseUrl": "http://x/v1"}},
+                    }
+                ]
+            }
+        ]
+    }
+    assert preflight.promptfoo_judge_provider_errors(valid) == []
+    assert preflight.promptfoo_judge_provider_errors(
+        {"tests": [{"assert": {"type": "llm-rubric", "value": "x"}}]}
+    )

@@ -40,6 +40,41 @@ def minimum_level(risk: str, kind: str) -> int:
     return MIN_PROMPT_LEVEL[risk]
 
 
+def promptfoo_judge_provider_errors(data: object) -> list[str]:
+    """检查 Promptfoo 每条 llm-rubric 断言是否自带 judge provider。"""
+    if not isinstance(data, dict):
+        return ["Promptfoo 配置根节点必须是映射"]
+    tests = data.get("tests")
+    if not isinstance(tests, list):
+        return []
+    problems: list[str] = []
+    for i, test in enumerate(tests, 1):
+        if not isinstance(test, dict):
+            continue
+        assertions = test.get("assert")
+        if isinstance(assertions, dict):
+            assertions = [assertions]
+        if not isinstance(assertions, list):
+            continue
+        for j, assertion in enumerate(assertions, 1):
+            if not isinstance(assertion, dict):
+                continue
+            kind = assertion.get("type")
+            if kind not in {"llm-rubric", "not-llm-rubric"}:
+                continue
+            provider = assertion.get("provider")
+            if isinstance(provider, str) and provider.strip():
+                continue
+            if isinstance(provider, dict) and str(provider.get("id") or "").strip():
+                continue
+            problems.append(
+                f"tests[{i}].assert[{j}] ({kind}) 缺少 judge provider；"
+                "请在断言的 provider.id 配置 openai:chat:{{ env.JUDGE_MODEL }}，"
+                "并带 config.apiBaseUrl / apiKey / headers"
+            )
+    return problems
+
+
 def api_base_url() -> str:
     return os.getenv(
         "SKILL_API_BASE", "http://host.docker.internal:8086/v1"
@@ -228,6 +263,28 @@ def target_preflight(args: argparse.Namespace) -> int:
                 add("FAIL", key, "path escapes target directory")
                 continue
             add("OK" if path.exists() else "FAIL", key, str(path.relative_to(target_dir)))
+
+    promptfoo_value = manifest.get("promptfoo")
+    if promptfoo_value and selected >= 1:
+        promptfoo_path = (target_dir / str(promptfoo_value)).resolve()
+        try:
+            promptfoo_path.relative_to(target_dir)
+        except ValueError:
+            add("FAIL", "promptfoo-judge-provider", "promptfoo path escapes target directory")
+        else:
+            if promptfoo_path.exists():
+                try:
+                    pf_data = yaml.safe_load(promptfoo_path.read_text(encoding="utf-8")) or {}
+                except yaml.YAMLError as exc:
+                    add("FAIL", "promptfoo-judge-provider", f"promptfoo YAML 解析失败：{exc}")
+                else:
+                    problems = promptfoo_judge_provider_errors(pf_data)
+                    if problems:
+                        shown = "；".join(problems[:3])
+                        more = f"（共 {len(problems)} 处）" if len(problems) > 3 else ""
+                        add("FAIL", "promptfoo-judge-provider", f"{shown}{more}")
+                    else:
+                        add("OK", "promptfoo-judge-provider", "llm-rubric judge provider 已配置")
 
     skill_path = (target_dir / str(manifest["skill"])).resolve()
     if skill_path.exists():
