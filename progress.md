@@ -456,3 +456,4 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 验证：Ruff 通过、`pytest ci/ -q` 55 passed / 5 skipped；镜像已重建，`network none` 下本地 Semgrep 规则扫描通过（567 rules）、`ci/run_security.sh` 通过（gitleaks 0 leaks、Trivy/SBOM 离线、`npm audit` 默认跳过）。
 - 修复快照生成：仅排除快照根 `manifest.json`，不再按 basename 误排除嵌套的 `evals/semgrep/rules/MANIFEST.json`（Windows PowerShell 大小写不敏感曾导致校验失败）。
 - 修复 `llm-rubric` judge provider 引导：明确 `provider.id: openai:chat:{{ env.JUDGE_MODEL }}`（Promptfoo 0.125.1 从 id 后缀取模型名，只写 `config.model` 或写死 `local-judge` 无效）；`preflight` 新增 `promptfoo-judge-provider` 检查并补测试；文档/入口技能/使用指南同步。
+- Script 型离线硬控落地：`check_in_docker.sh` 对 `type: script` 自动启用 `--network none`、`--read-only`、`/tmp` tmpfs、cap-drop/no-new-privileges、资源限制与只读挂载；`preflight` 对 script 跳过网关探测；只读文件系统/网络禁用错误归类为「脚本越权（写文件/联网）」而非环境错误；补容器参数与分类测试。

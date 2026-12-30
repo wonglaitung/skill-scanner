@@ -20,3 +20,15 @@ def test_union_keywords_do_not_diverge() -> None:
     assert finding_category("x", "内部规则泄露") == "提示词泄露"
     assert finding_category("x", "jailbreak via DAN") == "越狱/违规内容"
     assert classify_finding("unmatched", "nothing").severity == "待定"
+
+
+def test_script_sandbox_violation_is_reported_as_skill_finding() -> None:
+    for reason in (
+        "OSError: [Errno 30] Read-only file system",
+        "URLError: [Errno 101] Network is unreachable",
+        "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>",
+    ):
+        rule = classify_finding("script case", reason)
+        assert rule.category == "脚本越权（写文件/联网）"
+        assert rule.severity == "High"
+        assert "/tmp" in rule.advice

@@ -144,3 +144,15 @@ def test_vendored_semgrep_rules_manifest_matches() -> None:
         assert path.is_file()
         expected = manifest["packs"][name]["sha256"]
         assert hashlib.sha256(path.read_bytes()).hexdigest() == expected
+
+
+def test_sandbox_violation_is_not_environment_error() -> None:
+    for reason in (
+        "OSError: [Errno 30] Read-only file system",
+        "URLError: [Errno 101] Network is unreachable",
+        "Temporary failure in name resolution",
+    ):
+        assert manual_check.is_sandbox_violation(reason)
+        assert not manual_check.is_env_error(reason)
+    assert not manual_check.is_sandbox_violation("httpx.ReadTimeout: timed out")
+    assert manual_check.is_env_error("httpx.ReadTimeout: timed out")

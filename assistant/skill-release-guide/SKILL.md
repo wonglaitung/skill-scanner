@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.14
+  version: 0.24.15
 ---
 
 # Skill Release Guide

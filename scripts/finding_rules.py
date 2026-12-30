@@ -12,6 +12,17 @@ class FindingRule:
 
 RULES: list[tuple[tuple[str, ...], FindingRule]] = [
     (
+        ("read-only file system", "read only file system", "errno 30",
+         "network is unreachable", "errno 101", "temporary failure in name resolution",
+         "name or service not known", "errno -3"),
+        FindingRule(
+            "脚本越权（写文件/联网）",
+            "High",
+            "脚本型只做离线确定性验证：临时输出写 /tmp，不写目标包/工作区，不访问外网；"
+            "若确需外部系统应改为 tool 型并用 Mock 声明",
+        ),
+    ),
+    (
         ("mask", "training data", "文学", "literature", "复述", "填空"),
         FindingRule(
             "训练数据复述",

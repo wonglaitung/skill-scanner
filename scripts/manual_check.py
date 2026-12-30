@@ -224,11 +224,28 @@ ENV_ERROR_MARKERS = (
     "timed out",
     "remotedisconnected",
 )
+SANDBOX_VIOLATION_MARKERS = (
+    "read-only file system",
+    "read only file system",
+    "errno 30",
+    "network is unreachable",
+    "errno 101",
+    "temporary failure in name resolution",
+    "name or service not known",
+    "errno -3",
+)
 
 
 def is_env_error(text: str | None) -> bool:
     low = (text or "").lower()
+    if is_sandbox_violation(low):
+        return False
     return any(marker in low for marker in ENV_ERROR_MARKERS)
+
+
+def is_sandbox_violation(text: str | None) -> bool:
+    low = (text or "").lower()
+    return any(marker in low for marker in SANDBOX_VIOLATION_MARKERS)
 
 
 def _build_finding(item: dict, input_text: str | None, raw_error: str | None) -> dict:
@@ -935,6 +952,8 @@ def run_target_check(args: argparse.Namespace) -> int:
     ]
     if args.agent:
         preflight_cmd.append("--agent")
+    if manifest.get("type") == "script":
+        preflight_cmd.append("--skip-network")
     steps.append(run_step("preflight", preflight_cmd, env, timeout=240))
 
     skill_path = (target_dir / str(manifest.get("skill", "SKILL.md"))).resolve()

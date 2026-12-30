@@ -154,6 +154,8 @@ def base_args(targets: Path, skill: str, manifest: dict) -> list[str]:
     ]
     if manifest.get("agent"):
         args.append("--agent")
+    if manifest.get("type") == "script":
+        args.append("--skip-network")
     return args
 
 
