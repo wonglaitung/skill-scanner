@@ -5,8 +5,8 @@ license: internal
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.27.15
-  sourceVersion: 0.24.15
+  version: 0.27.16
+  sourceVersion: 0.24.16
   variant: remote-docker
 ---
 

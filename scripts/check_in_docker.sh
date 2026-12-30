@@ -82,6 +82,7 @@ ENV_ARGS=(
 )
 
 if (( SCRIPT_TYPE )); then
+  python3 "$ROOT/scripts/skill_lock.py" --targets "$TARGET_ROOT" generate >/dev/null
   mkdir -p "$ROOT/reports"
   RUN_ARGS=(
     --network none

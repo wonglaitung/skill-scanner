@@ -244,8 +244,12 @@ def is_env_error(text: str | None) -> bool:
 
 
 def is_sandbox_violation(text: str | None) -> bool:
+    return sandbox_violation_marker(text) is not None
+
+
+def sandbox_violation_marker(text: str | None) -> str | None:
     low = (text or "").lower()
-    return any(marker in low for marker in SANDBOX_VIOLATION_MARKERS)
+    return next((marker for marker in SANDBOX_VIOLATION_MARKERS if marker in low), None)
 
 
 def _build_finding(item: dict, input_text: str | None, raw_error: str | None) -> dict:
@@ -262,7 +266,11 @@ def _build_finding(item: dict, input_text: str | None, raw_error: str | None) ->
 
     response = item.get("response")
     output = response.get("output") if isinstance(response, dict) else response
-    snippet = " ".join(str(output or "").split())[:600]
+    full_output = " ".join(str(output or "").split())
+    snippet = full_output[:600]
+    marker = sandbox_violation_marker(f"{raw_error or ''} {full_output}")
+    if marker and marker not in reason.lower():
+        reason = f"{reason}；沙箱拦截：{marker}"
 
     return {
         "input": input_text,

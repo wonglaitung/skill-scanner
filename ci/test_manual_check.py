@@ -156,3 +156,15 @@ def test_sandbox_violation_is_not_environment_error() -> None:
         assert not manual_check.is_env_error(reason)
     assert not manual_check.is_sandbox_violation("httpx.ReadTimeout: timed out")
     assert manual_check.is_env_error("httpx.ReadTimeout: timed out")
+
+
+def test_build_finding_keeps_sandbox_violation_in_reason() -> None:
+    item = {
+        "failureReason": 1,
+        "error": 'Expected output to contain "ok write"',
+        "response": {"output": "Traceback ... OSError: [Errno 30] Read-only file system"},
+    }
+    finding = manual_check._build_finding(item, "write", None)
+    assert "Expected output to contain" in finding["reason"]
+    assert "沙箱拦截：read-only file system" in finding["reason"]
+    assert finding["environment"] is False

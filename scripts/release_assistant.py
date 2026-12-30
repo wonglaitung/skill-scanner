@@ -205,17 +205,18 @@ def command_init(args: argparse.Namespace) -> int:
 
 def command_check(args: argparse.Namespace) -> int:
     manifest = load_manifest(args.targets, args.skill)
-    run(
-        [
-            sys.executable,
-            "scripts/skill_lock.py",
-            "--targets",
-            str(args.targets),
-            "generate",
-        ],
-        timeout=120,
-        step=(1, 3, "生成完整性锁"),
-    )
+    if manifest.get("type") != "script":
+        run(
+            [
+                sys.executable,
+                "scripts/skill_lock.py",
+                "--targets",
+                str(args.targets),
+                "generate",
+            ],
+            timeout=120,
+            step=(1, 3, "生成完整性锁"),
+        )
     code = run(
         base_args(args.targets, args.skill, manifest),
         timeout=300,

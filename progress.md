@@ -457,3 +457,4 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - 修复快照生成：仅排除快照根 `manifest.json`，不再按 basename 误排除嵌套的 `evals/semgrep/rules/MANIFEST.json`（Windows PowerShell 大小写不敏感曾导致校验失败）。
 - 修复 `llm-rubric` judge provider 引导：明确 `provider.id: openai:chat:{{ env.JUDGE_MODEL }}`（Promptfoo 0.125.1 从 id 后缀取模型名，只写 `config.model` 或写死 `local-judge` 无效）；`preflight` 新增 `promptfoo-judge-provider` 检查并补测试；文档/入口技能/使用指南同步。
 - Script 型离线硬控落地：`check_in_docker.sh` 对 `type: script` 自动启用 `--network none`、`--read-only`、`/tmp` tmpfs、cap-drop/no-new-privileges、资源限制与只读挂载；`preflight` 对 script 跳过网关探测；只读文件系统/网络禁用错误归类为「脚本越权（写文件/联网）」而非环境错误；补容器参数与分类测试。
+- Smoke 实测修正：宿主机在只读容器启动前生成 `skills.lock.json`，`command_check` 对 script 不再在只读容器内重写锁；把沙箱拦截标记写进 finding.reason，确保报告建议分类为「脚本越权（写文件/联网）」；真实 smoke 验证正常脚本 PASS、写目标包/联网 FAIL 且环境错误 0。
