@@ -1134,7 +1134,7 @@ def main() -> int:
         "--api-key", default=os.getenv("SKILL_API_KEY", "local-placeholder")
     )
     parser.add_argument("--judge-model", default=None)
-    parser.add_argument("--skill-timeout", type=int, default=180)
+    parser.add_argument("--skill-timeout", type=int, default=600)
     parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument("--deepeval-timeout", type=int, default=300)
     parser.add_argument("--promptfoo-timeout", type=int, default=3600)

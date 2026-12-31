@@ -460,3 +460,4 @@ Agent Skill 工程化检查与对抗审核方案。当前处于「试点实施�
 - Smoke 实测修正：宿主机在只读容器启动前生成 `skills.lock.json`，`command_check` 对 script 不再在只读容器内重写锁；把沙箱拦截标记写进 finding.reason，确保报告建议分类为「脚本越权（写文件/联网）」；真实 smoke 验证正常脚本 PASS、写目标包/联网 FAIL 且环境错误 0。
 - 修复 DeepEval judge 网关 403：主方案示例补齐 `LocalModel(default_headers=opencode_headers())`；`preflight` 新增 `deepeval-judge-headers`，提前拦截只带 Authorization 的 `test_target.py`。
 - 全量网关头审计：补齐主方案 HTTP/Garak 示例与 `evals/garak/rest_config.json` 的 Authorization + opencode 会话头；`preflight` 同时校验 `llm-rubric` provider 与 DeepEval `LocalModel` 的完整会话头。
+- Promptfoo 网关超时处理：`adapter.py` 默认 `SKILL_TIMEOUT` 从 180s 提到 600s，并对超时/连接错误/429/5xx 做 3 次指数退避重试（每次重试刷新 `x-opencode-request`）；`manual_check.py --skill-timeout` 同步默认 600s。

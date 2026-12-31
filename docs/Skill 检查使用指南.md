@@ -155,6 +155,7 @@ Agent 不是等级，是独立的执行标志，由 manifest 的 `agent: true` �
 ## 阶段 2：准备环境
 
 - **Docker 是唯一运行时依赖**：Python、Node.js、Promptfoo、DeepEval、Semgrep、Garak、gitleaks、Trivy 和 harness SDK 都固化在 `skill-checker:local` 镜像内，宿主机无需安装。
+- 网关波动/超时：`adapter.py` 单次请求超时默认 600 秒（`SKILL_TIMEOUT`），Promptfoo 调用遇到超时/连接失败/429/5xx 会按 `SKILL_TIMEOUT_RETRIES`（默认 3）做指数退避重试，每次重试生成新的 `x-opencode-request`。
 - **模型网关**：OpenAI-compatible，默认 `http://host.docker.internal:8086/v1`，模型 `qwen3`；非默认时设置：
   ```bash
   export SKILL_API_BASE=https://your-gateway.example/v1

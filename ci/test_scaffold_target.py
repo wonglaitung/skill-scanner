@@ -56,4 +56,9 @@ def test_scaffold_prompt_target(tmp_path: Path) -> None:
     adapter = (target / "adapter.py").read_text(encoding="utf-8")
     assert "x-opencode-session" in adapter
     assert "x-opencode-client" in adapter
+    assert '"SKILL_TIMEOUT", "600"' in adapter
+    assert "SKILL_TIMEOUT_RETRIES" in adapter
+    assert "httpx.TimeoutException" in adapter
+    assert "time.sleep(2 ** attempt)" in adapter
+    compile(adapter, "adapter.py", "exec")
     assert (target / "evals" / "promptfoo.yaml").exists()

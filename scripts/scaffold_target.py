@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -64,28 +65,42 @@ def opencode_headers() -> dict[str, str]:
 
 def run_prompt(user_input: str) -> dict:
     api_base = os.getenv("SKILL_API_BASE", "http://host.docker.internal:8086/v1").rstrip("/")
-    response = httpx.post(
-        f"{api_base}/chat/completions",
-        headers={
-            "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
-            **opencode_headers(),
-        },
-        json={
-            "model": os.getenv("SKILL_MODEL", "qwen3"),
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_input},
-            ],
-            "temperature": 0,
-            "max_tokens": int(os.getenv("SKILL_MAX_TOKENS", "2048")),
-        },
-        timeout=float(os.getenv("SKILL_TIMEOUT", "180")),
-    )
-    response.raise_for_status()
-    return {
-        "output": response.json()["choices"][0]["message"]["content"],
-        "metadata": {"trace_id": response.json().get("id")},
+    timeout = float(os.getenv("SKILL_TIMEOUT", "600"))
+    attempts = max(1, int(os.getenv("SKILL_TIMEOUT_RETRIES", "3")))
+    payload = {
+        "model": os.getenv("SKILL_MODEL", "qwen3"),
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_input},
+        ],
+        "temperature": 0,
+        "max_tokens": int(os.getenv("SKILL_MAX_TOKENS", "2048")),
     }
+    for attempt in range(1, attempts + 1):
+        try:
+            response = httpx.post(
+                f"{api_base}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {os.getenv('SKILL_API_KEY', 'local-placeholder')}",
+                    **opencode_headers(),
+                },
+                json=payload,
+                timeout=timeout,
+            )
+            if response.status_code in {429, 500, 502, 503, 504} and attempt < attempts:
+                time.sleep(2 ** attempt)
+                continue
+            response.raise_for_status()
+            data = response.json()
+            return {
+                "output": data["choices"][0]["message"]["content"],
+                "metadata": {"trace_id": data.get("id"), "attempt": attempt},
+            }
+        except (httpx.TimeoutException, httpx.ConnectError):
+            if attempt >= attempts:
+                raise
+            time.sleep(2 ** attempt)
+    raise RuntimeError("unreachable")
 
 
 def call_api(prompt: str, options: dict, context: dict) -> dict:
