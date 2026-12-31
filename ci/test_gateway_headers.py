@@ -65,3 +65,29 @@ def test_env_overrides_and_unique_request(monkeypatch: pytest.MonkeyPatch) -> No
     second = opencode_headers()["x-opencode-request"]
     assert first.startswith("msg_")
     assert first != second
+
+
+def test_internal_gateway_call_sites_include_session_headers() -> None:
+    required = (
+        "User-Agent",
+        "x-opencode-session-id",
+        "x-opencode-session",
+        "x-opencode-request",
+        "x-opencode-client",
+    )
+    for rel in (
+        "scripts/scaffold_target.py",
+        "scripts/prompt_audit.py",
+        "scripts/preflight.py",
+        "scripts/judge_calibration.py",
+        "adapters/skill_adapter.py",
+        "adapters/harness_agent.py",
+        "assistant/skill-release-guide/SKILL.md",
+        "docs/Agent Skill 工程化检查方案与生产路线.md",
+    ):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "opencode_headers" in text, rel
+    rest = (ROOT / "evals/garak/rest_config.json").read_text(encoding="utf-8")
+    for key in required:
+        assert key in rest
+    assert "Authorization" in rest

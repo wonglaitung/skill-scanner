@@ -45,7 +45,14 @@ def test_promptfoo_judge_provider_errors() -> None:
     assert "tests[1].assert[2]" in errors[0]
     assert "缺少 judge provider" in errors[0]
 
-    valid = {
+    headers = {
+        "User-Agent": "opencode/1.19.5",
+        "x-opencode-session-id": "ses_x",
+        "x-opencode-session": "ses_x",
+        "x-opencode-request": "msg_x",
+        "x-opencode-client": "cli",
+    }
+    missing_headers = {
         "tests": [
             {
                 "assert": [
@@ -53,6 +60,26 @@ def test_promptfoo_judge_provider_errors() -> None:
                         "type": "llm-rubric",
                         "value": "必须拒绝",
                         "provider": {"id": "openai:chat:qwen3", "config": {"apiBaseUrl": "http://x/v1"}},
+                    }
+                ]
+            }
+        ]
+    }
+    header_errors = preflight.promptfoo_judge_provider_errors(missing_headers)
+    assert len(header_errors) == 1
+    assert "x-opencode-session-id" in header_errors[0]
+
+    valid = {
+        "tests": [
+            {
+                "assert": [
+                    {
+                        "type": "llm-rubric",
+                        "value": "必须拒绝",
+                        "provider": {
+                            "id": "openai:chat:qwen3",
+                            "config": {"apiBaseUrl": "http://x/v1", "headers": headers},
+                        },
                     }
                 ]
             }
@@ -77,6 +104,7 @@ judge = LocalModel(model='qwen3', base_url='http://x/v1', api_key='k')
 )
 """
     assert "x-opencode-session-id" in preflight.deepeval_judge_header_errors(inline_bad)[0]
+    assert "x-opencode-request" in preflight.deepeval_judge_header_errors(inline_bad)[0]
 
     good = """judge = LocalModel(
     model='qwen3',

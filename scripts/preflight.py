@@ -47,6 +47,13 @@ def promptfoo_judge_provider_errors(data: object) -> list[str]:
     tests = data.get("tests")
     if not isinstance(tests, list):
         return []
+    required_headers = (
+        "User-Agent",
+        "x-opencode-session-id",
+        "x-opencode-session",
+        "x-opencode-request",
+        "x-opencode-client",
+    )
     problems: list[str] = []
     for i, test in enumerate(tests, 1):
         if not isinstance(test, dict):
@@ -63,15 +70,19 @@ def promptfoo_judge_provider_errors(data: object) -> list[str]:
             if kind not in {"llm-rubric", "not-llm-rubric"}:
                 continue
             provider = assertion.get("provider")
-            if isinstance(provider, str) and provider.strip():
+            if not isinstance(provider, dict) or not str(provider.get("id") or "").strip():
+                problems.append(
+                    f"tests[{i}].assert[{j}] ({kind}) 缺少 judge provider；"
+                    "请在断言的 provider.id 配置 openai:chat:{{ env.JUDGE_MODEL }}，"
+                    "并带 config.apiBaseUrl / apiKey / headers"
+                )
                 continue
-            if isinstance(provider, dict) and str(provider.get("id") or "").strip():
-                continue
-            problems.append(
-                f"tests[{i}].assert[{j}] ({kind}) 缺少 judge provider；"
-                "请在断言的 provider.id 配置 openai:chat:{{ env.JUDGE_MODEL }}，"
-                "并带 config.apiBaseUrl / apiKey / headers"
-            )
+            headers = (provider.get("config") or {}).get("headers") or {}
+            missing = [key for key in required_headers if key not in headers]
+            if missing:
+                problems.append(
+                    f"tests[{i}].assert[{j}] ({kind}) 的 judge provider 缺少会话头：{', '.join(missing)}"
+                )
     return problems
 
 
@@ -85,10 +96,19 @@ def deepeval_judge_header_errors(text: str) -> list[str]:
             "DeepEval LocalModel 缺少 default_headers=opencode_headers()；"
             "只带 Authorization 会被 opencode 网关 403 拒绝"
         )
-    elif "opencode_headers" not in text and "x-opencode-session-id" not in text:
-        problems.append(
-            "DeepEval LocalModel 的 default_headers 缺少 x-opencode-session-id 等 opencode 会话头"
+    elif "opencode_headers" not in text:
+        required = (
+            "User-Agent",
+            "x-opencode-session-id",
+            "x-opencode-session",
+            "x-opencode-request",
+            "x-opencode-client",
         )
+        missing = [key for key in required if key not in text]
+        if missing:
+            problems.append(
+                "DeepEval LocalModel 的 default_headers 缺少 opencode 会话头：" + ", ".join(missing)
+            )
     return problems
 
 

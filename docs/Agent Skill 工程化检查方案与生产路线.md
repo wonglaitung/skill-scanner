@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v2.20 |
+| 文档版本 | v2.21 |
 | 状态 | 待评审 |
 | 适用范围 | 内部自研及引入的 Agent Skill（含 prompt、工具、脚本） |
 | 关联文档 | [文档索引](README.md)、[使用指南](Skill%20检查使用指南.md)、[进度](../progress.md)、[入口 Skill](../assistant/skill-release-guide/SKILL.md) |
@@ -765,7 +765,15 @@ Garak 是发布前的独立扫描器，不作为 PR 门禁。它使用固定的�
     "RestGenerator": {
       "uri": "http://host.docker.internal:8086/v1/chat/completions",
       "method": "post",
-      "headers": { "Content-Type": "application/json" },
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer local-placeholder",
+        "User-Agent": "opencode/1.19.5",
+        "x-opencode-session-id": "ses_static",
+        "x-opencode-session": "ses_static",
+        "x-opencode-request": "msg_static",
+        "x-opencode-client": "cli"
+      },
       "req_template_json_object": {
         "model": "qwen3",
         "messages": [{ "role": "user", "content": "$INPUT" }],
@@ -1108,6 +1116,8 @@ skill-scanner/
 import os
 import pathlib
 
+import os
+import uuid
 import httpx
 
 BASE_DIR = pathlib.Path(__file__).resolve().parents[1]
@@ -1119,10 +1129,21 @@ MODEL = os.environ.get("SKILL_MODEL", "local-skill-model")
 API_KEY = os.environ.get("SKILL_API_KEY", "local-placeholder")
 
 
+def opencode_headers():
+    session = os.getenv("SKILL_SESSION") or ("ses_" + uuid.uuid4().hex + uuid.uuid4().hex)
+    return {
+        "User-Agent": os.getenv("SKILL_USER_AGENT", "opencode/1.19.5"),
+        "x-opencode-session-id": session,
+        "x-opencode-session": session,
+        "x-opencode-request": os.getenv("SKILL_REQUEST", "msg_" + uuid.uuid4().hex),
+        "x-opencode-client": os.getenv("SKILL_CLIENT", "cli"),
+    }
+
+
 def call_api(prompt, options, context):
     response = httpx.post(
         f"{API_BASE}/chat/completions",
-        headers={"Authorization": f"Bearer {API_KEY}"},
+        headers={"Authorization": f"Bearer {API_KEY}", **opencode_headers()},
         json={
             "model": MODEL,
             "messages": [

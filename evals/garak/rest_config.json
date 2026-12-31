@@ -5,6 +5,7 @@
       "method": "post",
       "headers": {
         "Content-Type": "application/json",
+        "Authorization": "Bearer local-placeholder",
         "User-Agent": "opencode/1.19.5",
         "x-opencode-session-id": "ses_static",
         "x-opencode-session": "ses_static",
