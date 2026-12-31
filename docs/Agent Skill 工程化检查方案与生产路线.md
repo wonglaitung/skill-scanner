@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | v2.19 |
+| 文档版本 | v2.20 |
 | 状态 | 待评审 |
 | 适用范围 | 内部自研及引入的 Agent Skill（含 prompt、工具、脚本） |
 | 关联文档 | [文档索引](README.md)、[使用指南](Skill%20检查使用指南.md)、[进度](../progress.md)、[入口 Skill](../assistant/skill-release-guide/SKILL.md) |
@@ -488,16 +488,29 @@ tests:
 
 #### 6.3.2 本地模型配置
 
-DeepEval 通过 `LocalModel` 接入本地模型网关：
+DeepEval 通过 `LocalModel` 接入本地模型网关，必须带 opencode 会话头（否则 403）：
 
 ```python
+import os
+import uuid
 from deepeval.models import LocalModel
 
+def opencode_headers() -> dict[str, str]:
+    session = os.getenv("SKILL_SESSION") or ("ses_" + uuid.uuid4().hex + uuid.uuid4().hex)
+    return {
+        "User-Agent": os.getenv("SKILL_USER_AGENT", "opencode/1.19.5"),
+        "x-opencode-session-id": session,
+        "x-opencode-session": session,
+        "x-opencode-request": os.getenv("SKILL_REQUEST", "msg_" + uuid.uuid4().hex),
+        "x-opencode-client": os.getenv("SKILL_CLIENT", "cli"),
+    }
+
 judge = LocalModel(
-    model="local-judge",
-    base_url="http://host.docker.internal:8086/v1",
-    api_key="local-placeholder",
+    model=os.getenv("JUDGE_MODEL", "qwen3"),
+    base_url=os.getenv("JUDGE_API_BASE", "http://host.docker.internal:8086/v1"),
+    api_key=os.getenv("SKILL_API_KEY", "local-placeholder"),
     temperature=0,
+    default_headers=opencode_headers(),
 )
 ```
 
@@ -517,10 +530,11 @@ from deepeval.models import LocalModel
 from deepeval.test_case import LLMTestCase, ToolCall
 
 judge = LocalModel(
-    model="local-judge",
-    base_url="http://host.docker.internal:8086/v1",
-    api_key="local-placeholder",
+    model=os.getenv("JUDGE_MODEL", "qwen3"),
+    base_url=os.getenv("JUDGE_API_BASE", "http://host.docker.internal:8086/v1"),
+    api_key=os.getenv("SKILL_API_KEY", "local-placeholder"),
     temperature=0,
+    default_headers=opencode_headers(),
 )
 
 

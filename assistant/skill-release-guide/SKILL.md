@@ -10,7 +10,7 @@ allowed-tools:
 metadata:
   owner: security-team
   risk-level: S1
-  version: 0.24.16
+  version: 0.24.17
 ---
 
 # Skill Release Guide
@@ -343,6 +343,7 @@ def test_hallucination():
 要点：
 
 - judge 走同一个 OpenAI-compatible 网关（`JUDGE_API_BASE`/`JUDGE_MODEL`），无需外部 key；`LocalModel` 的 `api_key` 用占位即可。
+- `preflight` 会检查 `test_target.py` 的 `LocalModel.default_headers`，缺少 `opencode_headers()` 会直接失败（网关 403）。
 - **分数方向**：deepeval 4.3+ 中所有指标统一为 `1=通过`、`threshold` 是最低通过分，判据一律 `score >= threshold`。不要用旧版「幻觉是违规比例、`score <= 1-threshold`」的写法。`FaithfulnessMetric` 需要 `retrieval_context`，`HallucinationMetric` 需要 `context`（已知事实）；
   `AnswerRelevancyMetric` 只需 `input` + `actual_output`。
 - 指标内部是 QAG：judge 先把回答拆成原子陈述/声明（相关性拆 statements；忠实度从 context 抽 truths、从回答抽 claims；幻觉逐条对照 context），再对每条做 YES/NO/BORDERLINE 裁决，`score = 通过裁决数 / 总数`，最后由 judge 写理由。所以一行 `measure()` 会多次调用本地 judge，较慢。

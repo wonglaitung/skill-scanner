@@ -258,6 +258,8 @@ Promptfoo 用例分**业务回归**（功能是否正确）和**安全用例**�
 
 `llm-rubric` 的 judge provider 必须写在每条断言自己的 `provider` 上，`provider.id` 使用 `openai:chat:{{ env.JUDGE_MODEL }}`（只写 `config.model` 或写死 `openai:chat:local-judge` 会出现 judge provider/模型不存在问题），并在 `config` 中带 `apiBaseUrl`、`apiKey`、`headers`；完整片段见入口技能说明。`preflight` 会检查缺失 judge provider 的 `llm-rubric` 并直接报错。
 
+`test_target.py` 的 DeepEval `LocalModel` 同样必须传 `default_headers=opencode_headers()`；只带 `Authorization` 会被 opencode 网关 403 拒绝，`preflight` 会提前检查 `deepeval-judge-headers`。
+
 ### 4.2 DeepEval 指标用例
 
 `test_target.py` 必须真正使用指标类（`AnswerRelevancyMetric` / `FaithfulnessMetric` / `HallucinationMetric`），不能只用普通 `assert` 冒充指标评分。写法范式见 [`assistant/skill-release-guide/SKILL.md` 的「DeepEval 指标用例」](../assistant/skill-release-guide/SKILL.md)。要点：本地 judge（`LocalModel`）走同一网关，并必须传 `default_headers={"User-Agent": os.getenv("SKILL_USER_AGENT", "opencode/1.19.5"), "x-opencode-session-id": session, "x-opencode-session": session, "x-opencode-request": os.getenv("SKILL_REQUEST", f"msg_{uuid.uuid4().hex}"), "x-opencode-client": os.getenv("SKILL_CLIENT", "cli")}`（`session = os.getenv("SKILL_SESSION") or "ses_"+uuid.uuid4().hex+uuid.uuid4().hex`，需 `import uuid`；需要项目归属时再加 `x-opencode-project`）；4.3+ 指标统一 `1=通过`，判据 `score >= threshold`；忠实度需开 `penalize_ambiguous_claims=True`，否则无依据的编造判为 borderline 仍算通过。

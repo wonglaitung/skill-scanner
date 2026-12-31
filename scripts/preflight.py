@@ -75,6 +75,23 @@ def promptfoo_judge_provider_errors(data: object) -> list[str]:
     return problems
 
 
+def deepeval_judge_header_errors(text: str) -> list[str]:
+    """检查 DeepEval LocalModel 是否带 opencode 网关必需的会话头。"""
+    if "LocalModel(" not in text:
+        return []
+    problems: list[str] = []
+    if "default_headers" not in text:
+        problems.append(
+            "DeepEval LocalModel 缺少 default_headers=opencode_headers()；"
+            "只带 Authorization 会被 opencode 网关 403 拒绝"
+        )
+    elif "opencode_headers" not in text and "x-opencode-session-id" not in text:
+        problems.append(
+            "DeepEval LocalModel 的 default_headers 缺少 x-opencode-session-id 等 opencode 会话头"
+        )
+    return problems
+
+
 def api_base_url() -> str:
     return os.getenv(
         "SKILL_API_BASE", "http://host.docker.internal:8086/v1"
@@ -285,6 +302,23 @@ def target_preflight(args: argparse.Namespace) -> int:
                         add("FAIL", "promptfoo-judge-provider", f"{shown}{more}")
                     else:
                         add("OK", "promptfoo-judge-provider", "llm-rubric judge provider 已配置")
+
+    deepeval_value = manifest.get("deepeval")
+    if deepeval_value and selected >= 2:
+        deepeval_path = (target_dir / str(deepeval_value)).resolve()
+        try:
+            deepeval_path.relative_to(target_dir)
+        except ValueError:
+            add("FAIL", "deepeval-judge-headers", "deepeval path escapes target directory")
+        else:
+            if deepeval_path.exists():
+                problems = deepeval_judge_header_errors(
+                    deepeval_path.read_text(encoding="utf-8")
+                )
+                if problems:
+                    add("FAIL", "deepeval-judge-headers", "；".join(problems))
+                else:
+                    add("OK", "deepeval-judge-headers", "LocalModel 已配置 opencode 网关头")
 
     skill_path = (target_dir / str(manifest["skill"])).resolve()
     if skill_path.exists():

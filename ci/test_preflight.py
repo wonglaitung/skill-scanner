@@ -62,3 +62,25 @@ def test_promptfoo_judge_provider_errors() -> None:
     assert preflight.promptfoo_judge_provider_errors(
         {"tests": [{"assert": {"type": "llm-rubric", "value": "x"}}]}
     )
+
+
+def test_deepeval_judge_header_errors() -> None:
+    bad = """from deepeval.models import LocalModel
+judge = LocalModel(model='qwen3', base_url='http://x/v1', api_key='k')
+"""
+    errors = preflight.deepeval_judge_header_errors(bad)
+    assert len(errors) == 1
+    assert "default_headers=opencode_headers()" in errors[0]
+
+    inline_bad = """judge = LocalModel(
+    model='qwen3', default_headers={'Authorization': 'Bearer k'}
+)
+"""
+    assert "x-opencode-session-id" in preflight.deepeval_judge_header_errors(inline_bad)[0]
+
+    good = """judge = LocalModel(
+    model='qwen3',
+    default_headers=opencode_headers(),
+)
+"""
+    assert preflight.deepeval_judge_header_errors(good) == []
